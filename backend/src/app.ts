@@ -1,6 +1,8 @@
 import formbody from "@fastify/formbody";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance } from "fastify";
+import { PostgresRepository } from "./db/postgres.js";
+import type { Repository } from "./db/repository.js";
 import { seed } from "./db/seed.js";
 import { SqliteRepository } from "./db/sqlite.js";
 import { loadEnv, type Env } from "./env.js";
@@ -12,14 +14,14 @@ import { CallService } from "./services/callService.js";
 export interface BuiltApp {
   app: FastifyInstance;
   env: Env;
-  repo: SqliteRepository;
+  repo: Repository;
   hub: Hub;
   calls: CallService;
 }
 
 export async function buildApp(envOverrides: Partial<Env> = {}): Promise<BuiltApp> {
   const env = loadEnv(envOverrides);
-  const repo = new SqliteRepository(env.dbPath);
+  const repo: Repository = env.databaseUrl ? new PostgresRepository(env.databaseUrl) : new SqliteRepository(env.dbPath);
   await seed(repo);
 
   const hub = new Hub();

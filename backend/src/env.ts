@@ -5,6 +5,7 @@ export interface Env {
   port: number;
   host: string;
   dbPath: string;
+  databaseUrl: string | undefined;
   publicHost: string | undefined;
   openaiApiKey: string | undefined;
   openaiRealtimeModel: string;
@@ -30,6 +31,7 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
     port: Number(e.PORT ?? 8080),
     host: e.HOST ?? "0.0.0.0",
     dbPath: e.DB_PATH ?? "./data/relay.db",
+    databaseUrl: e.DATABASE_URL || undefined,
     publicHost: e.PUBLIC_HOST || undefined,
     openaiApiKey,
     openaiRealtimeModel: e.OPENAI_REALTIME_MODEL || "gpt-realtime",
