@@ -1,0 +1,71 @@
+package com.relay.assistant.data.remote
+
+import com.relay.assistant.data.model.AssistantConfigDto
+import com.relay.assistant.data.model.CallDto
+import com.relay.assistant.data.model.CreateInstructionRequest
+import com.relay.assistant.data.model.HealthResponse
+import com.relay.assistant.data.model.InstructionDto
+import com.relay.assistant.data.model.JoinResponse
+import com.relay.assistant.data.model.ReplyRequest
+import com.relay.assistant.data.model.ScreeningEventRequest
+import com.relay.assistant.data.model.ScreeningEventResponse
+import com.relay.assistant.data.model.SimulateCallRequest
+import com.relay.assistant.data.model.StatsDto
+import com.relay.assistant.data.model.UpdateInstructionRequest
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface RelayApi {
+    @GET("health")
+    suspend fun health(): HealthResponse
+
+    @GET("api/stats")
+    suspend fun getStats(): StatsDto
+
+    @GET("api/calls")
+    suspend fun listCalls(): List<CallDto>
+
+    @GET("api/calls/{id}")
+    suspend fun getCall(@Path("id") id: String): CallDto
+
+    @POST("api/calls/{id}/reply")
+    suspend fun replyToCall(@Path("id") id: String, @Body body: ReplyRequest): Response<Unit>
+
+    @POST("api/calls/{id}/join")
+    suspend fun joinCall(@Path("id") id: String): JoinResponse
+
+    @POST("api/calls/{id}/end")
+    suspend fun endCall(@Path("id") id: String): Response<Unit>
+
+    @GET("api/config")
+    suspend fun getConfig(): AssistantConfigDto
+
+    @PUT("api/config")
+    suspend fun updateConfig(@Body config: AssistantConfigDto): AssistantConfigDto
+
+    @GET("api/instructions")
+    suspend fun listInstructions(): List<InstructionDto>
+
+    @POST("api/instructions")
+    suspend fun createInstruction(@Body body: CreateInstructionRequest): InstructionDto
+
+    @PUT("api/instructions/{id}")
+    suspend fun updateInstruction(
+        @Path("id") id: String,
+        @Body body: UpdateInstructionRequest
+    ): InstructionDto
+
+    @DELETE("api/instructions/{id}")
+    suspend fun deleteInstruction(@Path("id") id: String): Response<Unit>
+
+    @POST("api/simulate-call")
+    suspend fun simulateCall(@Body body: SimulateCallRequest): CallDto
+
+    @POST("api/screening-event")
+    suspend fun screeningEvent(@Body body: ScreeningEventRequest): ScreeningEventResponse
+}

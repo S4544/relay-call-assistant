@@ -1,0 +1,90 @@
+import { afterEach, describe, expect, it } from "vitest";
+import WebSocket from "ws";
+import { buildApp, type BuiltApp } from "../src/app.js";
+
+describe("Relay API & WebSocket", () => {
+  let built: BuiltApp | undefined;
+
+  afterEach(async () => {
+    if (built) {
+      await built.app.close();
+      built = undefined;
+    }
+  });
+
+  it("serves health, stats, seeded calls, config, and instructions CRUD", async () => {
+    built = await buildApp({ dbPath: ":memory:", simDelayScale: 0 });
+    const { app } = built;
+
+    const health = await app.inject({ method: "GET", url: "/health" });
+    expect(health.statusCode).toBe(200);
+    expect(health.json()).toEqual({ ok: true, mode: "simulated" });
+
+    const calls = await app.inject({ method: "GET", url: "/api/calls" });
+    expect(calls.statusCode).toBe(200);
+    expect(calls.json().length).toBeGreaterThanOrEqual(4);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/instructions",
+      payload: { category: "VIP", text: "Always let my mom ring through.", enabled: true },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id;
+
+    const updated = await app.inject({
+      method: "PUT",
+      url: `/api/instructions/${id}`,
+      payload: { enabled: false },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json().enabled).toBe(false);
+
+    const del = await app.inject({ method: "DELETE", url: `/api/instructions/${id}` });
+    expect(del.statusCode).toBe(204);
+
+    const screen = await app.inject({
+      method: "POST",
+      url: "/api/screening-event",
+      payload: { fromNumber: "+18885550199" },
+    });
+    expect(screen.statusCode).toBe(200);
+    expect(screen.json().spamScore).toBeGreaterThan(0.8);
+  });
+
+  it("streams simulated call events over WebSocket end-to-end", async () => {
+    built = await buildApp({ dbPath: ":memory:", simDelayScale: 0 });
+    const addr = await built.app.listen({ port: 0, host: "127.0.0.1" });
+    const wsUrl = addr.replace("http://", "ws://") + "/ws?userId=demo";
+
+    const events: any[] = [];
+    const ws = new WebSocket(wsUrl);
+    await new Promise<void>((resolve, reject) => {
+      ws.once("open", resolve);
+      ws.once("error", reject);
+    });
+    const endedPromise = new Promise<void>((resolve) => {
+      ws.on("message", (raw) => {
+        const msg = JSON.parse(raw.toString());
+        events.push(msg);
+        if (msg.type === "call_ended") resolve();
+      });
+    });
+
+    const res = await fetch(`${addr}/api/simulate-call`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario: "delivery" }),
+    });
+    expect(res.status).toBe(201);
+
+    await endedPromise;
+    ws.close();
+
+    const types = events.map((e) => e.type);
+    expect(types).toContain("call_started");
+    expect(types).toContain("transcript");
+    expect(types).toContain("intent");
+    expect(types).toContain("call_ended");
+  });
+});

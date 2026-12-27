@@ -1,0 +1,128 @@
+package com.relay.assistant.data.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class IntentType {
+    @SerialName("delivery") DELIVERY,
+    @SerialName("spam") SPAM,
+    @SerialName("medical") MEDICAL,
+    @SerialName("bank") BANK,
+    @SerialName("personal") PERSONAL,
+    @SerialName("business") BUSINESS,
+    @SerialName("unknown") UNKNOWN;
+
+    fun displayName(): String = name.lowercase().replaceFirstChar { it.uppercase() }
+}
+
+@Serializable
+enum class CallStatus {
+    @SerialName("ringing") RINGING,
+    @SerialName("ai_active") AI_ACTIVE,
+    @SerialName("user_joined") USER_JOINED,
+    @SerialName("ended") ENDED
+}
+
+@Serializable
+enum class Speaker {
+    @SerialName("caller") CALLER,
+    @SerialName("assistant") ASSISTANT,
+    @SerialName("user") USER
+}
+
+@Serializable
+data class TranscriptTurn(
+    val speaker: Speaker,
+    val text: String,
+    val tMs: Long = 0L
+)
+
+@Serializable
+data class CallDto(
+    val id: String,
+    val fromNumber: String,
+    val callerLabel: String? = null,
+    val status: CallStatus = CallStatus.RINGING,
+    val intent: IntentType = IntentType.UNKNOWN,
+    val spam: Boolean = false,
+    val urgent: Boolean = false,
+    val startedAt: String = "",
+    val durationS: Int = 0,
+    val summary: String? = null,
+    val actions: List<String> = emptyList(),
+    val recordingUrl: String? = null,
+    val transcript: List<TranscriptTurn> = emptyList()
+)
+
+@Serializable
+data class InstructionDto(
+    val id: String,
+    val category: String,
+    val text: String,
+    val enabled: Boolean
+)
+
+@Serializable
+data class CreateInstructionRequest(
+    val category: String,
+    val text: String,
+    val enabled: Boolean = true
+)
+
+@Serializable
+data class UpdateInstructionRequest(
+    val category: String? = null,
+    val text: String? = null,
+    val enabled: Boolean? = null
+)
+
+@Serializable
+data class AssistantConfigDto(
+    val assistantName: String,
+    val userName: String,
+    val greeting: String,
+    val voice: String,
+    val screenUnknown: Boolean,
+    val globalSpamMute: Boolean,
+    val relayNumber: String
+)
+
+@Serializable
+data class StatsDto(
+    val screenedToday: Int = 0,
+    val spamBlockedToday: Int = 0,
+    val needAttention: Int = 0
+)
+
+@Serializable
+data class HealthResponse(
+    val ok: Boolean,
+    val mode: String = "simulated"
+)
+
+@Serializable
+data class ReplyRequest(val text: String)
+
+@Serializable
+data class JoinResponse(val mode: String, val dialIn: String? = null)
+
+@Serializable
+data class SimulateCallRequest(
+    val fromNumber: String? = null,
+    val scenario: String? = null
+)
+
+@Serializable
+data class ScreeningEventRequest(val fromNumber: String)
+
+@Serializable
+data class ScreeningEventResponse(val label: String, val spamScore: Double)
+
+sealed interface WsEvent {
+    data class CallStarted(val call: CallDto) : WsEvent
+    data class Transcript(val callId: String, val turn: TranscriptTurn) : WsEvent
+    data class IntentDetected(val callId: String, val intent: IntentType, val reason: String) : WsEvent
+    data class CallUpdated(val call: CallDto) : WsEvent
+    data class CallEnded(val call: CallDto) : WsEvent
+}

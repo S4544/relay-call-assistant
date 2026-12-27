@@ -1,0 +1,206 @@
+package com.relay.assistant.data.repository
+
+import com.relay.assistant.data.model.AssistantConfigDto
+import com.relay.assistant.data.model.CallDto
+import com.relay.assistant.data.model.CallStatus
+import com.relay.assistant.data.model.CreateInstructionRequest
+import com.relay.assistant.data.model.HealthResponse
+import com.relay.assistant.data.model.InstructionDto
+import com.relay.assistant.data.model.ReplyRequest
+import com.relay.assistant.data.model.ScreeningEventRequest
+import com.relay.assistant.data.model.ScreeningEventResponse
+import com.relay.assistant.data.model.SimulateCallRequest
+import com.relay.assistant.data.model.StatsDto
+import com.relay.assistant.data.model.UpdateInstructionRequest
+import com.relay.assistant.data.model.WsEvent
+import com.relay.assistant.data.preferences.RelayPreferences
+import com.relay.assistant.data.remote.RelayApi
+import com.relay.assistant.data.remote.RelayWebSocketClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class RelayRepository @Inject constructor(
+    private val api: RelayApi,
+    private val ws: RelayWebSocketClient,
+    private val prefs: RelayPreferences
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _calls = MutableStateFlow<List<CallDto>>(emptyList())
+    val calls: StateFlow<List<CallDto>> = _calls.asStateFlow()
+
+    private val _stats = MutableStateFlow(StatsDto())
+    val stats: StateFlow<StatsDto> = _stats.asStateFlow()
+
+    private val _config = MutableStateFlow<AssistantConfigDto?>(null)
+    val config: StateFlow<AssistantConfigDto?> = _config.asStateFlow()
+
+    private val _instructions = MutableStateFlow<List<InstructionDto>>(emptyList())
+    val instructions: StateFlow<List<InstructionDto>> = _instructions.asStateFlow()
+
+    private val _liveCall = MutableStateFlow<CallDto?>(null)
+    val liveCall: StateFlow<CallDto?> = _liveCall.asStateFlow()
+
+    private val _liveIntentReason = MutableStateFlow<String?>(null)
+    val liveIntentReason: StateFlow<String?> = _liveIntentReason.asStateFlow()
+
+    private val _showIncomingCard = MutableStateFlow(false)
+    val showIncomingCard: StateFlow<Boolean> = _showIncomingCard.asStateFlow()
+
+    val wsConnected: StateFlow<Boolean> = ws.connected
+
+    init {
+        scope.launch {
+            ws.events.collect { handleWsEvent(it) }
+        }
+    }
+
+    fun startRealtime() {
+        scope.launch {
+            combine(prefs.serverUrlFlow, prefs.userIdFlow) { url, uid -> url to uid }
+                .collect { (url, uid) ->
+                    ws.connect(url, uid)
+                }
+        }
+    }
+
+    fun stopRealtime() {
+        ws.disconnect()
+    }
+
+    fun dismissIncomingCard() {
+        _showIncomingCard.value = false
+    }
+
+    internal fun handleWsEvent(ev: WsEvent) {
+        when (ev) {
+            is WsEvent.CallStarted -> {
+                _liveCall.value = ev.call
+                _liveIntentReason.value = null
+                _showIncomingCard.value = true
+                upsertCallInList(ev.call)
+            }
+            is WsEvent.Transcript -> {
+                val cur = _liveCall.value
+                if (cur != null && cur.id == ev.callId) {
+                    val updated = cur.copy(transcript = cur.transcript + ev.turn)
+                    _liveCall.value = updated
+                    upsertCallInList(updated)
+                }
+            }
+            is WsEvent.IntentDetected -> {
+                val cur = _liveCall.value
+                if (cur != null && cur.id == ev.callId) {
+                    _liveIntentReason.value = ev.reason
+                    val updated = cur.copy(intent = ev.intent, spam = ev.intent.name == "SPAM")
+                    _liveCall.value = updated
+                    upsertCallInList(updated)
+                }
+            }
+            is WsEvent.CallUpdated -> {
+                val cur = _liveCall.value
+                if (cur != null && cur.id == ev.call.id) {
+                    // Preserve streamed transcript if server sent a lighter patch
+                    val merged = if (ev.call.transcript.isEmpty()) ev.call.copy(transcript = cur.transcript) else ev.call
+                    _liveCall.value = merged
+                }
+                upsertCallInList(ev.call)
+            }
+            is WsEvent.CallEnded -> {
+                _liveCall.value = ev.call
+                _showIncomingCard.value = false
+                upsertCallInList(ev.call)
+                scope.launch { refreshStats() }
+            }
+        }
+    }
+
+    private fun upsertCallInList(call: CallDto) {
+        val current = _calls.value.toMutableList()
+        val idx = current.indexOfFirst { it.id == call.id }
+        if (idx >= 0) current[idx] = call else current.add(0, call)
+        _calls.value = current
+    }
+
+    suspend fun refreshAll(): Result<Unit> = runCatching {
+        val cfg = api.getConfig()
+        _config.value = cfg
+        prefs.setScreenUnknownCache(cfg.screenUnknown)
+        _stats.value = api.getStats()
+        _calls.value = api.listCalls()
+        _instructions.value = api.listInstructions()
+    }
+
+    suspend fun refreshStats(): Result<StatsDto> = runCatching {
+        api.getStats().also { _stats.value = it }
+    }
+
+    suspend fun getCallDetail(id: String): Result<CallDto> = runCatching {
+        api.getCall(id).also { call ->
+            upsertCallInList(call)
+            if (_liveCall.value?.id == id || (call.status != CallStatus.ENDED && _liveCall.value == null)) {
+                _liveCall.value = call
+            }
+        }
+    }
+
+    suspend fun updateConfig(cfg: AssistantConfigDto): Result<AssistantConfigDto> = runCatching {
+        api.updateConfig(cfg).also {
+            _config.value = it
+            prefs.setScreenUnknownCache(it.screenUnknown)
+        }
+    }
+
+    suspend fun createInstruction(category: String, text: String): Result<InstructionDto> = runCatching {
+        api.createInstruction(CreateInstructionRequest(category, text, true)).also { created ->
+            _instructions.value = _instructions.value + created
+        }
+    }
+
+    suspend fun toggleInstruction(ins: InstructionDto, enabled: Boolean): Result<InstructionDto> = runCatching {
+        api.updateInstruction(ins.id, UpdateInstructionRequest(enabled = enabled)).also { updated ->
+            _instructions.value = _instructions.value.map { if (it.id == updated.id) updated else it }
+        }
+    }
+
+    suspend fun deleteInstruction(id: String): Result<Unit> = runCatching {
+        api.deleteInstruction(id)
+        _instructions.value = _instructions.value.filterNot { it.id == id }
+    }
+
+    suspend fun simulateCall(scenario: String = "delivery", fromNumber: String? = null): Result<CallDto> = runCatching {
+        api.simulateCall(SimulateCallRequest(fromNumber = fromNumber, scenario = scenario)).also { call ->
+            _liveCall.value = call
+            _showIncomingCard.value = true
+            upsertCallInList(call)
+        }
+    }
+
+    suspend fun replyToCall(callId: String, text: String): Result<Unit> = runCatching {
+        api.replyToCall(callId, ReplyRequest(text))
+    }
+
+    suspend fun joinCall(callId: String) = runCatching {
+        api.joinCall(callId)
+    }
+
+    suspend fun endCall(callId: String): Result<Unit> = runCatching {
+        api.endCall(callId)
+        _showIncomingCard.value = false
+    }
+
+    suspend fun reportScreeningEvent(fromNumber: String): Result<ScreeningEventResponse> = runCatching {
+        api.screeningEvent(ScreeningEventRequest(fromNumber))
+    }
+
+    suspend fun checkHealth(): Result<HealthResponse> = runCatching { api.health() }
+}

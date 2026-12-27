@@ -1,0 +1,10 @@
+node_modules/
+backend/dist/
+backend/data/
+backend/.env
+android/.gradle/
+android/local.properties
+android/app/build/
+android/relay-debug.apk
+*.db
+.DS_Store
