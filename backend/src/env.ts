@@ -1,4 +1,6 @@
 import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
 
 /** Centralised, typed access to environment configuration. */
 export interface Env {
@@ -6,6 +8,8 @@ export interface Env {
   host: string;
   dbPath: string;
   databaseUrl: string | undefined;
+  firebaseProjectId: string | undefined;
+  firestoreDatabaseId: string | undefined;
   publicHost: string | undefined;
   openaiApiKey: string | undefined;
   openaiRealtimeModel: string;
@@ -21,8 +25,20 @@ export interface Env {
   mode: "live" | "simulated";
 }
 
+function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string } {
+  try {
+    const p = path.resolve("firebase-applet-config.json");
+    if (fs.existsSync(p)) {
+      return JSON.parse(fs.readFileSync(p, "utf8")) as { projectId?: string; firestoreDatabaseId?: string };
+    }
+  } catch {}
+  return {};
+}
+
 export function loadEnv(overrides: Partial<Env> = {}): Env {
   const e = process.env;
+  const isMemoryTest = overrides.dbPath === ":memory:";
+  const applet = isMemoryTest ? {} : readFirebaseAppletConfig();
   const openaiApiKey = e.OPENAI_API_KEY || undefined;
   const twilioAccountSid = e.TWILIO_ACCOUNT_SID || undefined;
   const twilioAuthToken = e.TWILIO_AUTH_TOKEN || undefined;
@@ -32,6 +48,8 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
     host: e.HOST ?? "0.0.0.0",
     dbPath: e.DB_PATH ?? "./data/relay.db",
     databaseUrl: e.DATABASE_URL || undefined,
+    firebaseProjectId: e.FIREBASE_PROJECT_ID || applet.projectId || undefined,
+    firestoreDatabaseId: e.FIRESTORE_DATABASE_ID || applet.firestoreDatabaseId || undefined,
     publicHost: e.PUBLIC_HOST || undefined,
     openaiApiKey,
     openaiRealtimeModel: e.OPENAI_REALTIME_MODEL || "gpt-realtime",

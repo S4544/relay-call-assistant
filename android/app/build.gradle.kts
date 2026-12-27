@@ -17,7 +17,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "DEFAULT_SERVER_URL", "\"http://10.0.2.2:8080\"")
+        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://relay-backend-158694693260.asia-southeast1.run.app\"")
         buildConfigField("String", "DEFAULT_USER_ID", "\"demo\"")
     }
 

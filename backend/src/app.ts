@@ -1,6 +1,7 @@
 import formbody from "@fastify/formbody";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance } from "fastify";
+import { FirestoreRepository } from "./db/firestore.js";
 import { PostgresRepository } from "./db/postgres.js";
 import type { Repository } from "./db/repository.js";
 import { seed } from "./db/seed.js";
@@ -21,7 +22,12 @@ export interface BuiltApp {
 
 export async function buildApp(envOverrides: Partial<Env> = {}): Promise<BuiltApp> {
   const env = loadEnv(envOverrides);
-  const repo: Repository = env.databaseUrl ? new PostgresRepository(env.databaseUrl) : new SqliteRepository(env.dbPath);
+  const repo: Repository =
+    env.firestoreDatabaseId && env.dbPath !== ":memory:"
+      ? new FirestoreRepository(env.firebaseProjectId, env.firestoreDatabaseId)
+      : env.databaseUrl
+        ? new PostgresRepository(env.databaseUrl)
+        : new SqliteRepository(env.dbPath);
   await seed(repo);
 
   const hub = new Hub();

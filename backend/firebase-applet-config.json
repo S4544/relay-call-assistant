@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyDi39FTrZRCgNzXTuCbGTP7YzngtfduOmk",
+  "appId": "1:158694693260:web:0f0948d0286c871ec49ea9",
+  "authDomain": "lunar-syntax-h98sv.firebaseapp.com",
+  "messagingSenderId": "158694693260",
+  "projectId": "lunar-syntax-h98sv",
+  "projectNumber": "158694693260",
+  "storageBucket": "lunar-syntax-h98sv.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "relay-db"
+}

@@ -1,0 +1,10 @@
+/.git/
+/.env*
+/data/
+/src/
+/test/
+/coverage/
+/*.map
+*.tsbuildinfo
+node_modules/.cache/
+.cache/
