@@ -70,6 +70,7 @@ fun RelayApp(
     val userId by vm.userId.collectAsStateWithLifecycle()
     val onboardingDone by vm.onboardingDone.collectAsStateWithLifecycle()
     val healthStatus by vm.healthStatus.collectAsStateWithLifecycle()
+    val signedInEmail by vm.signedInEmail.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         vm.messages.collect { msg -> snackbarHostState.showSnackbar(msg) }
@@ -110,12 +111,33 @@ fun RelayApp(
                 }
             }
         ) { innerPadding ->
-            val startDest = if (onboardingDone) "home" else "onboarding"
+            val startDest = when {
+                signedInEmail == null && !onboardingDone -> "signin"
+                onboardingDone -> "home"
+                else -> "onboarding"
+            }
             NavHost(
                 navController = navController,
                 startDestination = startDest,
                 modifier = Modifier.padding(innerPadding)
             ) {
+                composable("signin") {
+                    com.relay.assistant.ui.screens.SignInScreen(
+                        onSignedIn = {
+                            vm.onSignedIn()
+                            val next = if (onboardingDone) "home" else "onboarding"
+                            navController.navigate(next) {
+                                popUpTo("signin") { inclusive = true }
+                            }
+                        },
+                        onContinueDemo = {
+                            val next = if (onboardingDone) "home" else "onboarding"
+                            navController.navigate(next) {
+                                popUpTo("signin") { inclusive = true }
+                            }
+                        }
+                    )
+                }
                 composable("onboarding") {
                     OnboardingScreen(
                         config = config,
@@ -190,6 +212,9 @@ fun RelayApp(
                         config = config,
                         serverUrl = serverUrl,
                         userId = userId,
+                        signedInEmail = signedInEmail,
+                        onSignIn = { navController.navigate("signin") },
+                        onSignOut = { vm.signOut() },
                         onSaveConnection = { u, id -> vm.updateConnectionSettings(u, id) },
                         onSaveConfig = { vm.saveConfig(it) },
                         onOpenHealthCheck = { navController.navigate("health") },

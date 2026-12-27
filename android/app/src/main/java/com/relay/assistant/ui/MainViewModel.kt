@@ -47,11 +47,30 @@ class MainViewModel @Inject constructor(
     private val _healthStatus = MutableStateFlow<String?>(null)
     val healthStatus: StateFlow<String?> = _healthStatus.asStateFlow()
 
+    private val _signedInEmail = MutableStateFlow(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email)
+    val signedInEmail: StateFlow<String?> = _signedInEmail.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val messages = _messages.asSharedFlow()
 
     init {
         repo.startRealtime()
+        repo.syncFcmToken()
+        refresh()
+    }
+
+    fun onSignedIn() {
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        _signedInEmail.value = user?.email ?: user?.uid
+        repo.reconnectRealtime()
+        repo.syncFcmToken()
+        refresh()
+    }
+
+    fun signOut() {
+        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
+        _signedInEmail.value = null
+        repo.reconnectRealtime()
         refresh()
     }
 

@@ -42,6 +42,7 @@ const configSchema = z.object({
   screenUnknown: z.boolean(),
   globalSpamMute: z.boolean(),
   relayNumber: z.string().min(1),
+  userPhone: z.string().optional().default(""),
 });
 
 const createInstructionSchema = z.object({
@@ -177,9 +178,26 @@ export async function registerApiRoutes(
     return { label, spamScore: Number(spamScore.toFixed(2)) };
   });
 
-  app.get("/ws", { websocket: true }, (socket, req) => {
+  app.post("/api/devices/fcm-token", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z.object({ token: z.string().min(1) }).parse(req.body);
+    await repo.saveFcmToken(userId, body.token);
+    return reply.code(204).send();
+  });
+
+  app.get("/ws", { websocket: true }, async (socket, req) => {
     const q = (req.query as Record<string, unknown>) ?? {};
-    const userId = typeof q.userId === "string" && q.userId.trim() ? q.userId.trim() : DEMO_USER_ID;
+    let userId = typeof q.userId === "string" && q.userId.trim() ? q.userId.trim() : DEMO_USER_ID;
+    const token = typeof q.token === "string" ? q.token.trim() : "";
+    if (token && env.firebaseProjectId) {
+      try {
+        const decoded = await getAuth(getFirebaseAdminApp(env.firebaseProjectId)).verifyIdToken(token);
+        userId = decoded.uid;
+      } catch {
+        socket.close(4401, "invalid token");
+        return;
+      }
+    }
     hub.add(userId, socket);
   });
 }

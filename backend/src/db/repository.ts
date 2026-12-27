@@ -50,6 +50,8 @@ export interface Repository {
   getConfig(userId: string): Promise<AssistantConfig | null>;
   updateConfig(userId: string, config: AssistantConfig): Promise<AssistantConfig>;
   findUserIdByRelayNumber(relayNumber: string): Promise<string | null>;
+  saveFcmToken(userId: string, token: string): Promise<void>;
+  getFcmToken(userId: string): Promise<string | null>;
 
   // instructions
   listInstructions(userId: string): Promise<Instruction[]>;

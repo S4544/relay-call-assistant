@@ -13,6 +13,7 @@ export function defaultConfig(userName = "Alex"): AssistantConfig {
     screenUnknown: true,
     globalSpamMute: true,
     relayNumber: process.env.DEMO_RELAY_NUMBER || "+15555550100",
+    userPhone: "",
   };
 }
 

@@ -131,15 +131,26 @@ export function attachTwilioRealtimeBridge(
         if (!deps.env.twilioAccountSid || !deps.env.twilioAuthToken || !meta?.callSid) {
           return { mode: "conference" };
         }
-        // Move the live Twilio call into a conference room so the user can join via VoIP/dial-in
         const confName = `call-${call.id}`;
         const twiml = `<Response><Dial><Conference>${confName}</Conference></Dial></Response>`;
         const auth = Buffer.from(`${deps.env.twilioAccountSid}:${deps.env.twilioAuthToken}`).toString("base64");
+        // 1. Move the caller into the conference
         await fetch(`https://api.twilio.com/2010-04-01/Accounts/${deps.env.twilioAccountSid}/Calls/${meta.callSid}.json`, {
           method: "POST",
           headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({ Twiml: twiml }),
         });
+        // 2. If userPhone is configured, call the user's phone and bridge them into the same conference
+        const latestCfg = await deps.repo.getConfig(m.userId);
+        const userPhone = latestCfg?.userPhone?.trim();
+        const fromRelay = latestCfg?.relayNumber?.trim();
+        if (userPhone && fromRelay) {
+          await fetch(`https://api.twilio.com/2010-04-01/Accounts/${deps.env.twilioAccountSid}/Calls.json`, {
+            method: "POST",
+            headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ To: userPhone, From: fromRelay, Twiml: twiml }),
+          }).catch((e) => console.warn("[twilio] user callback failed:", (e as Error).message));
+        }
         return { mode: "conference", dialIn: confName };
       },
       async end() {

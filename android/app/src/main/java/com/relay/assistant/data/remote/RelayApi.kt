@@ -68,4 +68,7 @@ interface RelayApi {
 
     @POST("api/screening-event")
     suspend fun screeningEvent(@Body body: ScreeningEventRequest): ScreeningEventResponse
+
+    @POST("api/devices/fcm-token")
+    suspend fun registerFcmToken(@Body body: com.relay.assistant.data.model.FcmTokenRequest): Response<Unit>
 }

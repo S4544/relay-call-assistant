@@ -40,6 +40,9 @@ fun SettingsScreen(
     config: AssistantConfigDto?,
     serverUrl: String,
     userId: String,
+    signedInEmail: String?,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
     onSaveConnection: (String, String) -> Unit,
     onSaveConfig: (AssistantConfigDto) -> Unit,
     onOpenHealthCheck: () -> Unit,
@@ -52,6 +55,7 @@ fun SettingsScreen(
     var userName by remember(config) { mutableStateOf(config?.userName ?: "Alex") }
     var greeting by remember(config) { mutableStateOf(config?.greeting ?: "") }
     var relayNumber by remember(config) { mutableStateOf(config?.relayNumber ?: "+15555550100") }
+    var userPhone by remember(config) { mutableStateOf(config?.userPhone ?: "") }
     var globalSpamMute by remember(config) { mutableStateOf(config?.globalSpamMute ?: true) }
 
     LaunchedEffect(config) {
@@ -60,6 +64,7 @@ fun SettingsScreen(
             userName = config.userName
             greeting = config.greeting
             relayNumber = config.relayNumber
+            userPhone = config.userPhone
             globalSpamMute = config.globalSpamMute
         }
     }
@@ -73,6 +78,34 @@ fun SettingsScreen(
     ) {
         item {
             Text("Settings", style = MaterialTheme.typography.headlineMedium)
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Account", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        signedInEmail?.let { "Signed in as $it" } ?: "Demo mode (not signed in)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (signedInEmail != null) {
+                        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+                            Text("Sign out")
+                        }
+                    } else {
+                        Button(
+                            onClick = onSignIn,
+                            colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Sign in with Google")
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -143,6 +176,14 @@ fun SettingsScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        OutlinedTextField(
+                            value = userPhone,
+                            onValueChange = { userPhone = it },
+                            label = { Text("Your phone number (for call takeover)") },
+                            placeholder = { Text("+919876543210") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -166,6 +207,7 @@ fun SettingsScreen(
                                         assistantName = assistantName.trim(),
                                         greeting = greeting.trim(),
                                         relayNumber = relayNumber.trim(),
+                                        userPhone = userPhone.trim(),
                                         globalSpamMute = globalSpamMute
                                     )
                                 )

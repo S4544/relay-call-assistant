@@ -77,6 +77,7 @@ function rowToConfig(r: Row): AssistantConfig {
     screenUnknown: !!r.screen_unknown,
     globalSpamMute: !!r.global_spam_mute,
     relayNumber: r.relay_number,
+    userPhone: r.user_phone ?? "",
   };
 }
 
@@ -127,6 +128,8 @@ export class SqliteRepository implements Repository {
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("foreign_keys = ON");
     this.db.exec(SCHEMA);
+    try { this.db.exec("ALTER TABLE assistant_config ADD COLUMN user_phone TEXT NOT NULL DEFAULT ''"); } catch {}
+    try { this.db.exec("ALTER TABLE users ADD COLUMN fcm_token TEXT"); } catch {}
   }
 
   async getUser(userId: string): Promise<User | null> {
@@ -139,10 +142,10 @@ export class SqliteRepository implements Repository {
       this.db.prepare("INSERT INTO users (id, phone) VALUES (?, ?)").run(user.id, user.phone);
       this.db
         .prepare(
-          `INSERT INTO assistant_config (user_id, assistant_name, user_name, greeting, voice, screen_unknown, global_spam_mute, relay_number)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO assistant_config (user_id, assistant_name, user_name, greeting, voice, screen_unknown, global_spam_mute, relay_number, user_phone)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(user.id, c.assistantName, c.userName, c.greeting, c.voice, b(c.screenUnknown), b(c.globalSpamMute), c.relayNumber);
+        .run(user.id, c.assistantName, c.userName, c.greeting, c.voice, b(c.screenUnknown), b(c.globalSpamMute), c.relayNumber, c.userPhone ?? "");
     });
     tx();
   }
@@ -155,10 +158,10 @@ export class SqliteRepository implements Repository {
   async updateConfig(userId: string, c: AssistantConfig): Promise<AssistantConfig> {
     this.db
       .prepare(
-        `UPDATE assistant_config SET assistant_name=?, user_name=?, greeting=?, voice=?, screen_unknown=?, global_spam_mute=?, relay_number=?
+        `UPDATE assistant_config SET assistant_name=?, user_name=?, greeting=?, voice=?, screen_unknown=?, global_spam_mute=?, relay_number=?, user_phone=?
          WHERE user_id = ?`,
       )
-      .run(c.assistantName, c.userName, c.greeting, c.voice, b(c.screenUnknown), b(c.globalSpamMute), c.relayNumber, userId);
+      .run(c.assistantName, c.userName, c.greeting, c.voice, b(c.screenUnknown), b(c.globalSpamMute), c.relayNumber, c.userPhone ?? "", userId);
     return (await this.getConfig(userId))!;
   }
 
@@ -167,6 +170,15 @@ export class SqliteRepository implements Repository {
       | Row
       | undefined;
     return r?.user_id ?? null;
+  }
+
+  async saveFcmToken(userId: string, token: string): Promise<void> {
+    this.db.prepare("UPDATE users SET fcm_token = ? WHERE id = ?").run(token, userId);
+  }
+
+  async getFcmToken(userId: string): Promise<string | null> {
+    const r = this.db.prepare("SELECT fcm_token FROM users WHERE id = ?").get(userId) as Row | undefined;
+    return r?.fcm_token ?? null;
   }
 
   async listInstructions(userId: string): Promise<Instruction[]> {

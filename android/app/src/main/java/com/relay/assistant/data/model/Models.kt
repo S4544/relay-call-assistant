@@ -85,8 +85,12 @@ data class AssistantConfigDto(
     val voice: String,
     val screenUnknown: Boolean,
     val globalSpamMute: Boolean,
-    val relayNumber: String
+    val relayNumber: String,
+    val userPhone: String = ""
 )
+
+@Serializable
+data class FcmTokenRequest(val token: String)
 
 @Serializable
 data class StatsDto(

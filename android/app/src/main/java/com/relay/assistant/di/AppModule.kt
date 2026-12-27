@@ -1,5 +1,7 @@
 package com.relay.assistant.di
 
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.auth.FirebaseAuth
 import com.relay.assistant.BuildConfig
 import com.relay.assistant.data.preferences.RelayPreferences
 import com.relay.assistant.data.remote.RelayApi
@@ -42,6 +44,11 @@ object AppModule {
             .addInterceptor { chain ->
                 val serverUrl = runBlocking { prefs.getServerUrl() }
                 val userId = runBlocking { prefs.getUserId() }
+                val fbToken = runCatching {
+                    FirebaseAuth.getInstance().currentUser?.let { u ->
+                        Tasks.await(u.getIdToken(false)).token
+                    }
+                }.getOrNull()
                 val original = chain.request()
                 val targetBase = serverUrl.toHttpUrlOrNull()
                 val newUrl = if (targetBase != null) {
@@ -53,11 +60,13 @@ object AppModule {
                 } else {
                     original.url
                 }
-                val updated = original.newBuilder()
+                val builder = original.newBuilder()
                     .url(newUrl)
                     .header("X-User-Id", userId)
-                    .build()
-                chain.proceed(updated)
+                if (!fbToken.isNullOrBlank()) {
+                    builder.header("Authorization", "Bearer $fbToken")
+                }
+                chain.proceed(builder.build())
             }
             .addInterceptor(logging)
             .build()

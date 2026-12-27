@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { getMessaging } from "firebase-admin/messaging";
+import { getFirebaseAdminApp } from "../db/firestore.js";
 import type { Repository, StoredCall } from "../db/repository.js";
 import type { Hub } from "../hub.js";
 import type { Call, CallStatus, CallSummary, Intent, Speaker, TranscriptTurn } from "../types.js";
@@ -42,7 +44,7 @@ export class CallService {
   constructor(
     private repo: Repository,
     private hub: Hub,
-    private summaryOpts: { apiKey?: string; model: string },
+    private summaryOpts: { apiKey?: string; model: string; firebaseProjectId?: string },
   ) {}
 
   register(callId: string, ctrl: CallController): void {
@@ -68,7 +70,28 @@ export class CallService {
     });
     const call = toPublicCall(stored);
     this.hub.broadcast(p.userId, { type: "call_started", call });
+    void this.sendFcmCallAlert(p.userId, call);
     return call;
+  }
+
+  private async sendFcmCallAlert(userId: string, call: Call): Promise<void> {
+    if (!this.summaryOpts.firebaseProjectId) return;
+    try {
+      const token = await this.repo.getFcmToken(userId);
+      if (!token) return;
+      await getMessaging(getFirebaseAdminApp(this.summaryOpts.firebaseProjectId)).send({
+        token,
+        android: { priority: "high" },
+        data: {
+          type: "call_started",
+          callId: call.id,
+          fromNumber: call.fromNumber,
+          callerLabel: call.callerLabel ?? "",
+        },
+      });
+    } catch (err) {
+      console.warn("[fcm] push failed:", (err as Error).message);
+    }
   }
 
   async get(callId: string): Promise<StoredCall | null> {

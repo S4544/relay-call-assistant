@@ -45,6 +45,7 @@ export interface AssistantConfig {
   screenUnknown: boolean;
   globalSpamMute: boolean;
   relayNumber: string;
+  userPhone?: string;
 }
 
 export interface Stats {

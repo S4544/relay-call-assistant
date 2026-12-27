@@ -31,7 +31,11 @@ export async function buildApp(envOverrides: Partial<Env> = {}): Promise<BuiltAp
   await seed(repo);
 
   const hub = new Hub();
-  const calls = new CallService(repo, hub, { apiKey: env.openaiApiKey, model: env.openaiSummaryModel });
+  const calls = new CallService(repo, hub, {
+    apiKey: env.openaiApiKey,
+    model: env.openaiSummaryModel,
+    firebaseProjectId: env.firebaseProjectId,
+  });
 
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
   await app.register(formbody);

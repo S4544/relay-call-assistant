@@ -74,6 +74,16 @@ export class FirestoreRepository implements Repository {
     return q.empty ? null : q.docs[0].id;
   }
 
+  async saveFcmToken(userId: string, token: string): Promise<void> {
+    await this.userDoc(userId).set({ fcmToken: token }, { merge: true });
+  }
+
+  async getFcmToken(userId: string): Promise<string | null> {
+    const snap = await this.userDoc(userId).get();
+    if (!snap.exists) return null;
+    return (snap.data()?.fcmToken as string | undefined) ?? null;
+  }
+
   async listInstructions(userId: string): Promise<Instruction[]> {
     const snap = await this.instructionsCol(userId).orderBy("createdAt", "asc").get();
     return snap.docs.map((doc) => {

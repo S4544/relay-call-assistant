@@ -44,11 +44,15 @@ class RelayWebSocketClient @Inject constructor(
     private var currentUrl: String? = null
     private var shouldRun = false
 
-    fun connect(baseHttpUrl: String, userId: String) {
+    fun connect(baseHttpUrl: String, userId: String, firebaseToken: String? = null) {
         val wsBase = baseHttpUrl.trimEnd('/')
             .replaceFirst("https://", "wss://")
             .replaceFirst("http://", "ws://")
-        val target = "$wsBase/ws?userId=$userId"
+        val target = if (!firebaseToken.isNullOrBlank()) {
+            "$wsBase/ws?token=${android.net.Uri.encode(firebaseToken)}"
+        } else {
+            "$wsBase/ws?userId=$userId"
+        }
         if (shouldRun && currentUrl == target && socket != null) return
         currentUrl = target
         shouldRun = true

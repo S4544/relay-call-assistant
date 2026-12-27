@@ -68,8 +68,37 @@ class RelayRepository @Inject constructor(
         scope.launch {
             combine(prefs.serverUrlFlow, prefs.userIdFlow) { url, uid -> url to uid }
                 .collect { (url, uid) ->
-                    ws.connect(url, uid)
+                    val token = runCatching {
+                        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                            ?.let { com.google.android.gms.tasks.Tasks.await(it.getIdToken(false)).token }
+                    }.getOrNull()
+                    ws.connect(url, uid, token)
                 }
+        }
+    }
+
+    fun reconnectRealtime() {
+        scope.launch {
+            val url = prefs.getServerUrl()
+            val uid = prefs.getUserId()
+            val token = runCatching {
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                    ?.let { com.google.android.gms.tasks.Tasks.await(it.getIdToken(false)).token }
+            }.getOrNull()
+            ws.disconnect()
+            ws.connect(url, uid, token)
+        }
+    }
+
+    suspend fun registerFcmToken(token: String) {
+        runCatching { api.registerFcmToken(com.relay.assistant.data.model.FcmTokenRequest(token)) }
+    }
+
+    fun syncFcmToken() {
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            if (!token.isNullOrBlank()) {
+                scope.launch { registerFcmToken(token) }
+            }
         }
     }
 

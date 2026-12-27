@@ -131,6 +131,17 @@ export class PostgresRepository implements Repository {
     return rows[0]?.user_id ?? null;
   }
 
+  async saveFcmToken(userId: string, token: string): Promise<void> {
+    await this.q("ALTER TABLE users ADD COLUMN IF NOT EXISTS fcm_token TEXT", []);
+    await this.q("UPDATE users SET fcm_token = $1 WHERE id = $2", [token, userId]);
+  }
+
+  async getFcmToken(userId: string): Promise<string | null> {
+    await this.q("ALTER TABLE users ADD COLUMN IF NOT EXISTS fcm_token TEXT", []);
+    const rows = await this.q<{ fcm_token: string | null }>("SELECT fcm_token FROM users WHERE id = $1", [userId]);
+    return rows[0]?.fcm_token ?? null;
+  }
+
   async listInstructions(userId: string): Promise<Instruction[]> {
     const rows = await this.q<any>("SELECT id, category, text, enabled FROM instructions WHERE user_id = $1 ORDER BY created_at ASC, seq ASC", [userId]);
     return rows.map((r) => ({ id: r.id, category: r.category, text: r.text, enabled: Boolean(r.enabled) }));
