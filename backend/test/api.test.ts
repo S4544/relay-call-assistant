@@ -35,10 +35,35 @@ describe("Relay API & WebSocket", () => {
     const updated = await app.inject({
       method: "PUT",
       url: `/api/instructions/${id}`,
-      payload: { enabled: false },
+      payload: { category: null, text: null, enabled: false },
     });
     expect(updated.statusCode).toBe(200);
     expect(updated.json().enabled).toBe(false);
+
+    const cfgSaved = await app.inject({
+      method: "PUT",
+      url: "/api/config",
+      payload: {
+        assistantName: "",
+        userName: "Alex",
+        greeting: "",
+        voice: "alloy",
+        screenUnknown: true,
+        globalSpamMute: true,
+        relayNumber: "",
+        userPhone: "",
+      },
+    });
+    expect(cfgSaved.statusCode).toBe(200);
+    expect(cfgSaved.json().assistantName).toBe("Relay");
+
+    const analyzed = await app.inject({
+      method: "POST",
+      url: "/api/analyze-call",
+      payload: { fromNumber: "Unknown", callerLabel: null, transcriptText: "Hi, I have an Amazon delivery at the door." },
+    });
+    expect(analyzed.statusCode).toBe(201);
+    expect(analyzed.json().intent).toBe("delivery");
 
     const del = await app.inject({ method: "DELETE", url: `/api/instructions/${id}` });
     expect(del.statusCode).toBe(204);
@@ -74,7 +99,7 @@ describe("Relay API & WebSocket", () => {
     const res = await fetch(`${addr}/api/simulate-call`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scenario: "delivery" }),
+      body: JSON.stringify({ fromNumber: null, scenario: "delivery" }),
     });
     expect(res.status).toBe(201);
 

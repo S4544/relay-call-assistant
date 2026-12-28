@@ -61,4 +61,15 @@ class RelayUnitTest {
         assertEquals(Speaker.CALLER, call.transcript.first().speaker)
         assertTrue(call.actions.contains("call_back"))
     }
+
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @Test
+    fun `simulate call request omits null fields when explicitNulls is false`() {
+        val outJson = Json { encodeDefaults = true; explicitNulls = false }
+        val body = outJson.encodeToString(
+            com.relay.assistant.data.model.SimulateCallRequest.serializer(),
+            com.relay.assistant.data.model.SimulateCallRequest(scenario = "delivery")
+        )
+        assertEquals("""{"scenario":"delivery"}""", body)
+    }
 }

@@ -34,24 +34,31 @@ async function resolveUserId(
   return uid;
 }
 
+const nonEmptyOrDefault = (fallback: string) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim() : fallback), z.string());
+
 const configSchema = z.object({
-  assistantName: z.string().trim().min(1).optional().default("Relay"),
-  userName: z.string().trim().min(1).optional().default("User"),
-  greeting: z.string().optional().default("Hi, you've reached my AI assistant. Who's calling, and what's it about?"),
-  voice: z.string().optional().default("alloy"),
+  assistantName: nonEmptyOrDefault("Relay"),
+  userName: nonEmptyOrDefault("User"),
+  greeting: nonEmptyOrDefault("Hi, you've reached my AI assistant. Who's calling, and what's it about?"),
+  voice: nonEmptyOrDefault("alloy"),
   screenUnknown: z.boolean(),
   globalSpamMute: z.boolean(),
-  relayNumber: z.string().optional().default(""),
-  userPhone: z.string().optional().default(""),
+  relayNumber: z.string().nullish().transform((v) => (v ?? "").trim()),
+  userPhone: z.string().nullish().transform((v) => (v ?? "").trim()),
 });
 
 const createInstructionSchema = z.object({
-  category: z.string().min(1),
-  text: z.string().min(1),
+  category: z.string().trim().min(1),
+  text: z.string().trim().min(1),
   enabled: z.boolean().default(true),
 });
 
-const patchInstructionSchema = createInstructionSchema.partial();
+const patchInstructionSchema = z.object({
+  category: z.string().trim().min(1).nullish(),
+  text: z.string().trim().min(1).nullish(),
+  enabled: z.boolean().nullish(),
+});
 
 export async function registerApiRoutes(
   app: FastifyInstance,
@@ -139,7 +146,12 @@ export async function registerApiRoutes(
 
   app.put<{ Params: { id: string } }>("/api/instructions/:id", async (req, reply) => {
     const userId = await resolveUserId(req, env, repo);
-    const patch = patchInstructionSchema.parse(req.body);
+    const rawPatch = patchInstructionSchema.parse(req.body);
+    const patch = {
+      ...(rawPatch.category != null ? { category: rawPatch.category } : {}),
+      ...(rawPatch.text != null ? { text: rawPatch.text } : {}),
+      ...(rawPatch.enabled != null ? { enabled: rawPatch.enabled } : {}),
+    };
     const updated = await repo.updateInstruction(userId, req.params.id, patch);
     if (!updated) return reply.code(404).send({ error: "instruction not found" });
     return updated;
@@ -156,12 +168,12 @@ export async function registerApiRoutes(
     const userId = await resolveUserId(req, env, repo);
     const body = z
       .object({
-        fromNumber: z.string().optional(),
-        scenario: z.enum(["delivery", "spam", "medical"]).optional(),
+        fromNumber: z.string().nullish(),
+        scenario: z.enum(["delivery", "spam", "medical"]).nullish(),
       })
       .parse(req.body ?? {});
     const call = await startSimulatedCall(
-      { userId, fromNumber: body.fromNumber, scenario: body.scenario, delayScale: env.simDelayScale },
+      { userId, fromNumber: body.fromNumber ?? undefined, scenario: body.scenario ?? undefined, delayScale: env.simDelayScale },
       calls,
       repo,
     );
@@ -172,15 +184,15 @@ export async function registerApiRoutes(
     const userId = await resolveUserId(req, env, repo);
     const body = z
       .object({
-        fromNumber: z.string().optional().default("Unknown"),
-        callerLabel: z.string().optional(),
-        transcriptText: z.string().min(1),
+        fromNumber: z.string().nullish().transform((v) => (v && v.trim() ? v.trim() : "Unknown")),
+        callerLabel: z.string().nullish().transform((v) => (v && v.trim() ? v.trim() : null)),
+        transcriptText: z.string().trim().min(1),
       })
       .parse(req.body);
     const call = await calls.start({
       userId,
       fromNumber: body.fromNumber,
-      callerLabel: body.callerLabel ?? null,
+      callerLabel: body.callerLabel,
     });
     const lines = body.transcriptText
       .split(/\r?\n/)
