@@ -246,7 +246,7 @@ fun SignInScreen(
 
         Spacer(Modifier.height(8.dp))
         TextButton(enabled = !loading, onClick = onContinueDemo) {
-            Text("Continue in Demo Mode")
+            Text("Skip for now")
         }
     }
 }

@@ -180,17 +180,9 @@ fun OnboardingScreen(
                 3 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You're ready!", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Try a sample call screening or tap Activate assistant to start logging & analyzing your calls.",
+                        "Tap Activate assistant below to start screening unknown calls, detecting scams, and summarizing conversations.",
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Button(
-                        onClick = onTestCall,
-                        colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Mint, contentColor = RelayColors.Ink),
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(26.dp)
-                    ) {
-                        Text("Try sample call")
-                    }
                 }
             }
         }

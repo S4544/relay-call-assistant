@@ -320,14 +320,6 @@ fun HomeScreen(
                             Text("Type / Paste", maxLines = 1)
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { onSimulateCall("delivery") }) {
-                            Text("Run sample screening", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
                 }
             }
         }
