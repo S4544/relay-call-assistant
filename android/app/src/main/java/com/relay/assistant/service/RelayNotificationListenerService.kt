@@ -64,6 +64,10 @@ class RelayNotificationListenerService : NotificationListenerService() {
         val sender = title.ifBlank { appName }
         val classification = MessageClassifier.classify(body, sender)
 
+        // Priority filter: skip normal personal chats so they don't spam notifications or fill the backend.
+        // Only Fraud, Marketing, Delivery, Bank, and Medical alerts are surfaced and logged.
+        if (classification.intent == com.relay.assistant.data.model.IntentType.PERSONAL) return
+
         // Show instant classification alert to the user
         Notifications.showMessageClassificationAlert(
             context = applicationContext,

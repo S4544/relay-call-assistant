@@ -199,7 +199,30 @@ export class FirestoreRepository implements Repository {
       transcript: [] as TranscriptTurn[],
     };
     await this.callsCol().doc(call.id).set(docData);
+    void this.pruneOldCalls(call.userId).catch((err) => {
+      console.warn("[firestore] pruneOldCalls failed:", (err as Error).message);
+    });
     return this.mapCall(call.id, docData, []);
+  }
+
+  private async pruneOldCalls(userId: string): Promise<void> {
+    const cutoffIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const snap = await this.callsCol()
+      .where("userId", "==", userId)
+      .orderBy("startedAt", "desc")
+      .get();
+    if (snap.empty) return;
+    const toDelete = snap.docs.filter((doc, index) => {
+      if (index >= 50) return true;
+      const startedAt = String(doc.data().startedAt ?? "");
+      return startedAt !== "" && startedAt < cutoffIso;
+    });
+    if (toDelete.length === 0) return;
+    const batch = this.db.batch();
+    for (const doc of toDelete.slice(0, 100)) {
+      batch.delete(doc.ref);
+    }
+    await batch.commit();
   }
 
   async updateCall(id: string, patch: CallPatch): Promise<StoredCall | null> {
