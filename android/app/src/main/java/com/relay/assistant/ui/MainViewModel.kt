@@ -136,6 +136,24 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun analyzeCall(
+        fromNumber: String,
+        callerLabel: String?,
+        transcriptText: String,
+        onDone: (String) -> Unit = {}
+    ) {
+        if (transcriptText.isBlank()) return
+        viewModelScope.launch {
+            repo.analyzeCall(fromNumber, callerLabel, transcriptText)
+                .onSuccess {
+                    _selectedCall.value = it
+                    _messages.tryEmit("Call analyzed & summarized")
+                    onDone(it.id)
+                }
+                .onFailure { _messages.tryEmit("Analysis failed: ${it.localizedMessage}") }
+        }
+    }
+
     fun replyToLiveCall(text: String) {
         val id = liveCall.value?.id ?: return
         if (text.isBlank()) return

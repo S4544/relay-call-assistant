@@ -163,6 +163,11 @@ fun RelayApp(
                         wsConnected = wsConnected,
                         onToggleAssistant = { vm.toggleScreenUnknown(it) },
                         onSimulateCall = { scenario -> vm.simulateCall(scenario) },
+                        onAnalyzeCall = { from, label, text ->
+                            vm.analyzeCall(from, label, text) { callId ->
+                                navController.navigate("summary/$callId")
+                            }
+                        },
                         onOpenCall = { call ->
                             vm.loadCall(call.id)
                             navController.navigate("summary/${call.id}")

@@ -168,6 +168,40 @@ export async function registerApiRoutes(
     return reply.code(201).send(toPublicCall(call as any, true));
   });
 
+  app.post("/api/analyze-call", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        fromNumber: z.string().optional().default("Unknown"),
+        callerLabel: z.string().optional(),
+        transcriptText: z.string().min(1),
+      })
+      .parse(req.body);
+    const call = await calls.start({
+      userId,
+      fromNumber: body.fromNumber,
+      callerLabel: body.callerLabel ?? null,
+    });
+    const lines = body.transcriptText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (const [idx, line] of lines.entries()) {
+      const m = line.match(/^(caller|assistant|relay|user)\s*:\s*(.+)$/i);
+      const speaker =
+        m?.[1]?.toLowerCase() === "assistant" || m?.[1]?.toLowerCase() === "relay"
+          ? "assistant"
+          : m?.[1]?.toLowerCase() === "user"
+            ? "user"
+            : "caller";
+      await calls.addTurn(call.id, speaker, m ? m[2] : line, idx * 1000);
+    }
+    const ended = await calls.finish(call.id, {
+      hints: { callerLabel: body.callerLabel ?? null },
+    });
+    return reply.code(201).send(ended);
+  });
+
   app.post("/api/screening-event", async (req) => {
     const body = z.object({ fromNumber: z.string().min(1) }).parse(req.body);
     const rep = await repo.getReputation(body.fromNumber);

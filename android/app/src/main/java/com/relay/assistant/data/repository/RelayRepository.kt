@@ -214,6 +214,19 @@ class RelayRepository @Inject constructor(
         }
     }
 
+    suspend fun analyzeCall(fromNumber: String, callerLabel: String?, transcriptText: String): Result<CallDto> = runCatching {
+        api.analyzeCall(
+            com.relay.assistant.data.model.AnalyzeCallRequest(
+                fromNumber = fromNumber.ifBlank { "Unknown" },
+                callerLabel = callerLabel?.takeIf { it.isNotBlank() },
+                transcriptText = transcriptText
+            )
+        ).also { call ->
+            upsertCallInList(call)
+            refreshStats()
+        }
+    }
+
     suspend fun replyToCall(callId: String, text: String): Result<Unit> = runCatching {
         api.replyToCall(callId, ReplyRequest(text))
     }

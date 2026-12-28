@@ -16,8 +16,15 @@ export interface SummaryInput {
  */
 export async function summarizeCall(
   input: SummaryInput,
-  opts: { apiKey?: string; model: string; fetchImpl?: typeof fetch },
+  opts: { apiKey?: string; model: string; geminiApiKey?: string; geminiModel?: string; fetchImpl?: typeof fetch },
 ): Promise<CallSummary> {
+  if (opts.geminiApiKey && input.transcript.length > 0) {
+    try {
+      return await geminiSummary(input, opts.geminiApiKey, opts.geminiModel ?? "gemini-2.5-flash", opts.fetchImpl ?? fetch);
+    } catch (err) {
+      console.warn("[summary] Gemini summary failed, falling back:", (err as Error).message);
+    }
+  }
   if (opts.apiKey && input.transcript.length > 0) {
     try {
       return await openAiSummary(input, opts.apiKey, opts.model, opts.fetchImpl ?? fetch);
@@ -26,6 +33,40 @@ export async function summarizeCall(
     }
   }
   return heuristicSummary(input);
+}
+
+async function geminiSummary(input: SummaryInput, apiKey: string, model: string, fetchImpl: typeof fetch): Promise<CallSummary> {
+  const lines = input.transcript.map((t) => `${t.speaker.toUpperCase()}: ${t.text}`).join("\n");
+  const sys =
+    `You analyze and summarize phone calls screened by an AI assistant on behalf of ${input.config.userName}. ` +
+    `Return ONLY a JSON object: {"summary": string (1-2 sentences, addressed to ${input.config.userName}, include names, dates, numbers), ` +
+    `"intent": one of "delivery","spam","medical","bank","personal","business","unknown", "urgent": boolean, "spam": boolean, ` +
+    `"actions": array subset of ["call_back","add_to_calendar","text_reply"], "callerLabel": short caller name/org or null}.`;
+  const hints = input.hints ? `\nLive hints: ${JSON.stringify(input.hints)}` : "";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: sys }] },
+      contents: [{ role: "user", parts: [{ text: `Transcript:\n${lines}${hints}` }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = (await res.json()) as any;
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+  const parsed = JSON.parse(text);
+  const intent: Intent = isIntent(parsed.intent) ? parsed.intent : input.hints?.intent ?? "unknown";
+  return {
+    summary: String(parsed.summary ?? "").trim() || heuristicSummary(input).summary,
+    intent,
+    urgent: Boolean(parsed.urgent ?? input.hints?.urgent),
+    spam: Boolean(parsed.spam ?? intent === "spam"),
+    actions: Array.isArray(parsed.actions) ? parsed.actions.filter((a: unknown) => ALLOWED_ACTIONS.includes(String(a))) : [],
+    callerLabel: typeof parsed.callerLabel === "string" && parsed.callerLabel.trim() ? parsed.callerLabel.trim() : input.hints?.callerLabel ?? null,
+  };
 }
 
 async function openAiSummary(input: SummaryInput, apiKey: string, model: string, fetchImpl: typeof fetch): Promise<CallSummary> {

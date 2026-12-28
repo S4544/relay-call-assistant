@@ -118,6 +118,13 @@ data class SimulateCallRequest(
 )
 
 @Serializable
+data class AnalyzeCallRequest(
+    val fromNumber: String = "Unknown",
+    val callerLabel: String? = null,
+    val transcriptText: String
+)
+
+@Serializable
 data class ScreeningEventRequest(val fromNumber: String)
 
 @Serializable

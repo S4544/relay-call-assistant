@@ -11,6 +11,8 @@ export interface Env {
   firebaseProjectId: string | undefined;
   firestoreDatabaseId: string | undefined;
   publicHost: string | undefined;
+  geminiApiKey: string | undefined;
+  geminiModel: string;
   openaiApiKey: string | undefined;
   openaiRealtimeModel: string;
   /** "ga" (default, gpt-realtime) or "beta" (gpt-4o-realtime-preview + OpenAI-Beta header). */
@@ -39,6 +41,7 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
   const e = process.env;
   const isMemoryTest = overrides.dbPath === ":memory:";
   const applet = isMemoryTest ? {} : readFirebaseAppletConfig();
+  const geminiApiKey = e.GEMINI_API_KEY || undefined;
   const openaiApiKey = e.OPENAI_API_KEY || undefined;
   const twilioAccountSid = e.TWILIO_ACCOUNT_SID || undefined;
   const twilioAuthToken = e.TWILIO_AUTH_TOKEN || undefined;
@@ -51,6 +54,8 @@ export function loadEnv(overrides: Partial<Env> = {}): Env {
     firebaseProjectId: e.FIREBASE_PROJECT_ID || applet.projectId || undefined,
     firestoreDatabaseId: e.FIRESTORE_DATABASE_ID || applet.firestoreDatabaseId || undefined,
     publicHost: e.PUBLIC_HOST || undefined,
+    geminiApiKey,
+    geminiModel: e.GEMINI_MODEL || "gemini-2.5-flash",
     openaiApiKey,
     openaiRealtimeModel: e.OPENAI_REALTIME_MODEL || "gpt-realtime",
     openaiRealtimeApi: e.OPENAI_REALTIME_API === "beta" ? "beta" : "ga",

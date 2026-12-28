@@ -34,6 +34,8 @@ export async function buildApp(envOverrides: Partial<Env> = {}): Promise<BuiltAp
   const calls = new CallService(repo, hub, {
     apiKey: env.openaiApiKey,
     model: env.openaiSummaryModel,
+    geminiApiKey: env.geminiApiKey,
+    geminiModel: env.geminiModel,
     firebaseProjectId: env.firebaseProjectId,
   });
 

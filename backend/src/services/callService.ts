@@ -44,7 +44,7 @@ export class CallService {
   constructor(
     private repo: Repository,
     private hub: Hub,
-    private summaryOpts: { apiKey?: string; model: string; firebaseProjectId?: string },
+    private summaryOpts: { apiKey?: string; model: string; geminiApiKey?: string; geminiModel?: string; firebaseProjectId?: string },
   ) {}
 
   register(callId: string, ctrl: CallController): void {
@@ -161,7 +161,15 @@ export class CallService {
     const hints = { intent: stored.intent, urgent: stored.urgent, callerLabel: stored.callerLabel, ...opts.hints };
     const s =
       opts.summary ??
-      (await summarizeCall({ transcript: stored.transcript, config: config!, hints }, { apiKey: this.summaryOpts.apiKey, model: this.summaryOpts.model }));
+      (await summarizeCall(
+        { transcript: stored.transcript, config: config!, hints },
+        {
+          apiKey: this.summaryOpts.apiKey,
+          model: this.summaryOpts.model,
+          geminiApiKey: this.summaryOpts.geminiApiKey,
+          geminiModel: this.summaryOpts.geminiModel,
+        },
+      ));
     const durationS = Math.max(0, Math.round((Date.now() - Date.parse(stored.startedAt)) / 1000));
     const updated = await this.repo.updateCall(callId, {
       status: "ended",

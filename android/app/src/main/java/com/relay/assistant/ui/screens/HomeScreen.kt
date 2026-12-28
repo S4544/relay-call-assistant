@@ -56,12 +56,17 @@ fun HomeScreen(
     wsConnected: Boolean,
     onToggleAssistant: (Boolean) -> Unit,
     onSimulateCall: (String) -> Unit,
+    onAnalyzeCall: (String, String?, String) -> Unit,
     onOpenCall: (CallDto) -> Unit,
     onOpenLive: () -> Unit,
     onSeeAllCalls: () -> Unit
 ) {
     val userName = config?.userName ?: "Alex"
     val isOn = config?.screenUnknown ?: true
+    var showAnalyze by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var draftFrom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var draftLabel by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var draftText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier
@@ -219,6 +224,13 @@ fun HomeScreen(
                             Text("Spam")
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showAnalyze = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Analyze & summarize a call")
+                    }
                 }
             }
         }
@@ -239,6 +251,55 @@ fun HomeScreen(
         items(calls.take(6), key = { it.id }) { call ->
             CallRowCard(call = call, onClick = { onOpenCall(call) })
         }
+    }
+
+    if (showAnalyze) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showAnalyze = false },
+            title = { Text("Analyze & summarize call") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = draftLabel,
+                        onValueChange = { draftLabel = it },
+                        label = { Text("Caller name / org (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = draftFrom,
+                        onValueChange = { draftFrom = it },
+                        label = { Text("Phone number (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = draftText,
+                        onValueChange = { draftText = it },
+                        label = { Text("Call conversation or notes") },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (draftText.isNotBlank()) {
+                            onAnalyzeCall(draftFrom, draftLabel, draftText)
+                            draftFrom = ""
+                            draftLabel = ""
+                            draftText = ""
+                            showAnalyze = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
+                ) { Text("Analyze") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAnalyze = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 

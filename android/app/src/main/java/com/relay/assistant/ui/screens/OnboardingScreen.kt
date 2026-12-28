@@ -62,8 +62,13 @@ fun OnboardingScreen(
 
     val roleManager = remember(tick) { context.getSystemService(RoleManager::class.java) }
     val hasRole = remember(tick) { roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true }
-    val hasContacts = remember(tick) {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+    val hasCallAndVoicePerms = remember(tick) {
+        listOf(
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.ANSWER_PHONE_CALLS,
+            Manifest.permission.RECORD_AUDIO
+        ).all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     }
 
     var preset by remember { mutableStateOf(CarrierPreset.GSM) }
@@ -109,7 +114,7 @@ fun OnboardingScreen(
         ) {
             when (step) {
                 1 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Set Relay as your call screener", style = MaterialTheme.typography.headlineMedium)
+                    Text("Set Relay to receive & answer calls", style = MaterialTheme.typography.headlineMedium)
                     Text(
                         "Relay only screens unknown numbers. Saved contacts ring your phone as usual.",
                         style = MaterialTheme.typography.bodyMedium
@@ -124,11 +129,17 @@ fun OnboardingScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
                             ) { Text(if (hasRole) "Role granted" else "Set as Call Screener") }
 
-                            Text(if (hasContacts) "✓ Contacts & Notifications granted" else "2. Allow Contacts & Notifications")
+                            Text(
+                                if (hasCallAndVoicePerms) "✓ Phone, Mic, Contacts & Notifications granted"
+                                else "2. Allow Phone, Microphone, Contacts & Notifications"
+                            )
                             OutlinedButton(
                                 onClick = {
                                     val perms = buildList {
                                         add(Manifest.permission.READ_CONTACTS)
+                                        add(Manifest.permission.READ_PHONE_STATE)
+                                        add(Manifest.permission.ANSWER_PHONE_CALLS)
+                                        add(Manifest.permission.RECORD_AUDIO)
                                         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
                                     }.toTypedArray()
                                     permLauncher.launch(perms)

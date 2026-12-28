@@ -66,6 +66,9 @@ interface RelayApi {
     @POST("api/simulate-call")
     suspend fun simulateCall(@Body body: SimulateCallRequest): CallDto
 
+    @POST("api/analyze-call")
+    suspend fun analyzeCall(@Body body: com.relay.assistant.data.model.AnalyzeCallRequest): CallDto
+
     @POST("api/screening-event")
     suspend fun screeningEvent(@Body body: ScreeningEventRequest): ScreeningEventResponse
 

@@ -72,7 +72,12 @@ fun HealthCheckScreen(
         roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
     }
     val hasContacts = remember(tick) {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        listOf(
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.ANSWER_PHONE_CALLS,
+            Manifest.permission.RECORD_AUDIO
+        ).all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     }
     val hasNotifications = remember(tick) {
         Build.VERSION.SDK_INT < 33 ||
@@ -125,13 +130,16 @@ fun HealthCheckScreen(
             }
             item {
                 CheckItem(
-                    title = "Contacts & Notifications",
-                    detail = if (hasContacts && hasNotifications) "Granted" else "Needed to skip saved contacts and show call alerts",
+                    title = "Phone, Mic, Contacts & Alerts",
+                    detail = if (hasContacts && hasNotifications) "Granted" else "Needed so Relay can receive calls, speak, and alert you",
                     ok = hasContacts && hasNotifications,
                     actionLabel = if (hasContacts && hasNotifications) null else "Grant",
                     onAction = {
                         val perms = buildList {
                             add(Manifest.permission.READ_CONTACTS)
+                            add(Manifest.permission.READ_PHONE_STATE)
+                            add(Manifest.permission.ANSWER_PHONE_CALLS)
+                            add(Manifest.permission.RECORD_AUDIO)
                             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
                         }.toTypedArray()
                         permLauncher.launch(perms)
