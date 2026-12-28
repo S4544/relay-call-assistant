@@ -35,13 +35,13 @@ async function resolveUserId(
 }
 
 const configSchema = z.object({
-  assistantName: z.string().min(1),
-  userName: z.string().min(1),
-  greeting: z.string().min(1),
-  voice: z.string().min(1),
+  assistantName: z.string().trim().min(1).optional().default("Relay"),
+  userName: z.string().trim().min(1).optional().default("User"),
+  greeting: z.string().optional().default("Hi, you've reached my AI assistant. Who's calling, and what's it about?"),
+  voice: z.string().optional().default("alloy"),
   screenUnknown: z.boolean(),
   globalSpamMute: z.boolean(),
-  relayNumber: z.string().min(1),
+  relayNumber: z.string().optional().default(""),
   userPhone: z.string().optional().default(""),
 });
 
