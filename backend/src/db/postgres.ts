@@ -334,10 +334,58 @@ export class PostgresRepository implements Repository {
     return rows[0]?.caller_label ?? null;
   }
 
+  private async ensureGuardiansTable() {
+    await this.q(
+      `CREATE TABLE IF NOT EXISTS guardians (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         name TEXT NOT NULL,
+         phone TEXT NOT NULL,
+         relation TEXT NOT NULL,
+         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+       )`,
+      [],
+    );
+  }
+
+  async listGuardians(userId: string): Promise<import("../types.js").Guardian[]> {
+    await this.ensureGuardiansTable();
+    const rows = await this.q<any>("SELECT id, name, phone, relation FROM guardians WHERE user_id = $1 ORDER BY created_at ASC", [userId]);
+    return rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, relation: r.relation }));
+  }
+
+  async createGuardian(userId: string, g: import("../types.js").Guardian): Promise<import("../types.js").Guardian> {
+    await this.ensureGuardiansTable();
+    await this.q("INSERT INTO guardians (id, user_id, name, phone, relation) VALUES ($1, $2, $3, $4, $5)", [
+      g.id,
+      userId,
+      g.name,
+      g.phone,
+      g.relation,
+    ]);
+    return g;
+  }
+
+  async deleteGuardian(userId: string, id: string): Promise<boolean> {
+    await this.ensureGuardiansTable();
+    const res = await this.pool.query("DELETE FROM guardians WHERE user_id = $1 AND id = $2", [userId, id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async getReputation(number: string): Promise<Reputation | null> {
     const rows = await this.q<any>("SELECT number, spam_score, label, reports FROM phone_reputation WHERE number = $1", [number]);
     const r = rows[0];
     return r ? { number: r.number, spamScore: Number(r.spam_score), label: r.label, reports: Number(r.reports) } : null;
+  }
+
+  async listReputations(limit = 30): Promise<Reputation[]> {
+    const rows = await this.q<any>("SELECT number, spam_score, label, reports FROM phone_reputation ORDER BY reports DESC LIMIT $1", [limit]);
+    return rows.map((r) => ({
+      number: r.number,
+      spamScore: Number(r.spam_score),
+      label: r.label,
+      reports: Number(r.reports),
+    }));
   }
 
   async upsertReputation(rep: Reputation): Promise<void> {

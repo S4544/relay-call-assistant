@@ -73,8 +73,14 @@ export interface Repository {
   countSpamCallsFrom(fromNumber: string): Promise<number>;
   lastCallerLabel(fromNumber: string): Promise<string | null>;
 
+  // guardians (family protection)
+  listGuardians(userId: string): Promise<import("../types.js").Guardian[]>;
+  createGuardian(userId: string, g: import("../types.js").Guardian): Promise<import("../types.js").Guardian>;
+  deleteGuardian(userId: string, id: string): Promise<boolean>;
+
   // reputation
   getReputation(number: string): Promise<Reputation | null>;
+  listReputations(limit?: number): Promise<Reputation[]>;
   upsertReputation(rep: Reputation): Promise<void>;
 
   close(): Promise<void>;

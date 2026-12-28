@@ -270,6 +270,41 @@ export class FirestoreRepository implements Repository {
     return null;
   }
 
+  private guardiansCol(userId: string) {
+    return this.userDoc(userId).collection("guardians");
+  }
+
+  async listGuardians(userId: string): Promise<import("../types.js").Guardian[]> {
+    const snap = await this.guardiansCol(userId).orderBy("createdAt", "asc").get();
+    return snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        name: String(d.name ?? ""),
+        phone: String(d.phone ?? ""),
+        relation: String(d.relation ?? "Family"),
+      };
+    });
+  }
+
+  async createGuardian(userId: string, g: import("../types.js").Guardian): Promise<import("../types.js").Guardian> {
+    await this.guardiansCol(userId).doc(g.id).set({
+      name: g.name,
+      phone: g.phone,
+      relation: g.relation,
+      createdAt: new Date().toISOString(),
+    });
+    return g;
+  }
+
+  async deleteGuardian(userId: string, id: string): Promise<boolean> {
+    const ref = this.guardiansCol(userId).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return false;
+    await ref.delete();
+    return true;
+  }
+
   async getReputation(number: string): Promise<Reputation | null> {
     const snap = await this.reputationCol().doc(encodeURIComponent(number)).get();
     if (!snap.exists) return null;
@@ -280,6 +315,19 @@ export class FirestoreRepository implements Repository {
       label: String(d.label ?? ""),
       reports: Number(d.reports ?? 0),
     };
+  }
+
+  async listReputations(limit = 30): Promise<Reputation[]> {
+    const snap = await this.reputationCol().orderBy("reports", "desc").limit(limit).get();
+    return snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        number: String(d.number ?? ""),
+        spamScore: Number(d.spamScore ?? 0),
+        label: String(d.label ?? ""),
+        reports: Number(d.reports ?? 0),
+      };
+    });
   }
 
   async upsertReputation(rep: Reputation): Promise<void> {

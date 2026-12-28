@@ -56,6 +56,12 @@ class RelayRepository @Inject constructor(
     private val _showIncomingCard = MutableStateFlow(false)
     val showIncomingCard: StateFlow<Boolean> = _showIncomingCard.asStateFlow()
 
+    private val _guardians = MutableStateFlow<List<com.relay.assistant.data.model.GuardianDto>>(emptyList())
+    val guardians: StateFlow<List<com.relay.assistant.data.model.GuardianDto>> = _guardians.asStateFlow()
+
+    private val _scamFeed = MutableStateFlow<List<com.relay.assistant.data.model.ScamReportDto>>(emptyList())
+    val scamFeed: StateFlow<List<com.relay.assistant.data.model.ScamReportDto>> = _scamFeed.asStateFlow()
+
     val wsConnected: StateFlow<Boolean> = ws.connected
 
     init {
@@ -167,6 +173,8 @@ class RelayRepository @Inject constructor(
         _stats.value = api.getStats()
         _calls.value = api.listCalls()
         _instructions.value = api.listInstructions()
+        runCatching { _guardians.value = api.listGuardians() }
+        runCatching { _scamFeed.value = api.getScamFeed() }
     }
 
     suspend fun refreshStats(): Result<StatsDto> = runCatching {
@@ -259,4 +267,24 @@ class RelayRepository @Inject constructor(
     }
 
     suspend fun checkHealth(): Result<HealthResponse> = runCatching { api.health() }
+
+    suspend fun addGuardian(name: String, phone: String, relation: String): Result<com.relay.assistant.data.model.GuardianDto> = runCatching {
+        api.createGuardian(com.relay.assistant.data.model.CreateGuardianRequest(name, phone, relation)).also { created ->
+            _guardians.value = _guardians.value + created
+        }
+    }
+
+    suspend fun deleteGuardian(id: String): Result<Unit> = runCatching {
+        api.deleteGuardian(id)
+        _guardians.value = _guardians.value.filterNot { it.id == id }
+    }
+
+    suspend fun reportScam(fromNumber: String, label: String): Result<com.relay.assistant.data.model.ScamReportDto> = runCatching {
+        api.reportScam(com.relay.assistant.data.model.ReportScamRequest(fromNumber, label)).also { report ->
+            val current = _scamFeed.value.toMutableList()
+            val idx = current.indexOfFirst { it.number == report.number }
+            if (idx >= 0) current[idx] = report else current.add(0, report)
+            _scamFeed.value = current
+        }
+    }
 }

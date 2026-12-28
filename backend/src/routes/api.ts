@@ -286,6 +286,54 @@ export async function registerApiRoutes(
     return { label, spamScore: Number(spamScore.toFixed(2)) };
   });
 
+  app.get("/api/guardians", async (req) => {
+    const userId = await resolveUserId(req, env, repo);
+    return repo.listGuardians(userId);
+  });
+
+  app.post("/api/guardians", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        name: z.string().trim().min(1),
+        phone: z.string().trim().min(3),
+        relation: z.string().trim().optional().default("Family"),
+      })
+      .parse(req.body);
+    const created = await repo.createGuardian(userId, { id: randomUUID(), ...body });
+    return reply.code(201).send(created);
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/guardians/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const ok = await repo.deleteGuardian(userId, req.params.id);
+    if (!ok) return reply.code(404).send({ error: "guardian not found" });
+    return reply.code(204).send();
+  });
+
+  app.get("/api/scam-feed", async () => {
+    return repo.listReputations(30);
+  });
+
+  app.post("/api/scam-report", async (req, reply) => {
+    await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        fromNumber: z.string().trim().min(3),
+        label: z.string().trim().min(1),
+      })
+      .parse(req.body);
+    const prev = await repo.getReputation(body.fromNumber);
+    const rep = {
+      number: body.fromNumber,
+      spamScore: Math.max(0.9, prev?.spamScore ?? 0.9),
+      label: body.label,
+      reports: (prev?.reports ?? 0) + 1,
+    };
+    await repo.upsertReputation(rep);
+    return reply.code(201).send(rep);
+  });
+
   app.post("/api/devices/fcm-token", async (req, reply) => {
     const userId = await resolveUserId(req, env, repo);
     const body = z.object({ token: z.string().min(1) }).parse(req.body);

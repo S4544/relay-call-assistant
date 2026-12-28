@@ -137,6 +137,35 @@ data class ScreeningEventRequest(val fromNumber: String)
 @Serializable
 data class ScreeningEventResponse(val label: String, val spamScore: Double)
 
+@Serializable
+data class GuardianDto(
+    val id: String,
+    val name: String,
+    val phone: String,
+    val relation: String = "Family"
+)
+
+@Serializable
+data class CreateGuardianRequest(
+    val name: String,
+    val phone: String,
+    val relation: String = "Family"
+)
+
+@Serializable
+data class ScamReportDto(
+    val number: String,
+    val spamScore: Double,
+    val label: String,
+    val reports: Int
+)
+
+@Serializable
+data class ReportScamRequest(
+    val fromNumber: String,
+    val label: String
+)
+
 sealed interface WsEvent {
     data class CallStarted(val call: CallDto) : WsEvent
     data class Transcript(val callId: String, val turn: TranscriptTurn) : WsEvent

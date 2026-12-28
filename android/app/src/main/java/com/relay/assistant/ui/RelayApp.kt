@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,9 +32,9 @@ import androidx.navigation.compose.rememberNavController
 import com.relay.assistant.ui.components.IncomingCallerOverlay
 import com.relay.assistant.ui.screens.CallSummaryScreen
 import com.relay.assistant.ui.screens.CallsScreen
+import com.relay.assistant.ui.screens.FamilyScreen
 import com.relay.assistant.ui.screens.HealthCheckScreen
 import com.relay.assistant.ui.screens.HomeScreen
-import com.relay.assistant.ui.screens.InstructionsScreen
 import com.relay.assistant.ui.screens.LiveCallScreen
 import com.relay.assistant.ui.screens.OnboardingScreen
 import com.relay.assistant.ui.screens.SettingsScreen
@@ -43,9 +43,9 @@ import com.relay.assistant.ui.theme.RelayColors
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
 private val TABS = listOf(
-    BottomTab("home", "Home", Icons.Rounded.Home),
-    BottomTab("calls", "Calls", Icons.Rounded.Call),
-    BottomTab("instructions", "Instructions", Icons.Rounded.Info),
+    BottomTab("home", "Shield", Icons.Rounded.Shield),
+    BottomTab("calls", "Scam Feed", Icons.Rounded.Call),
+    BottomTab("family", "Family", Icons.Rounded.FamilyRestroom),
     BottomTab("settings", "Settings", Icons.Rounded.Settings)
 )
 
@@ -61,6 +61,8 @@ fun RelayApp(
     val stats by vm.stats.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val instructions by vm.instructions.collectAsStateWithLifecycle()
+    val guardians by vm.guardians.collectAsStateWithLifecycle()
+    val scamFeed by vm.scamFeed.collectAsStateWithLifecycle()
     val liveCall by vm.liveCall.collectAsStateWithLifecycle()
     val liveIntentReason by vm.liveIntentReason.collectAsStateWithLifecycle()
     val showIncomingCard by vm.showIncomingCard.collectAsStateWithLifecycle()
@@ -180,10 +182,12 @@ fun RelayApp(
                 composable("calls") {
                     CallsScreen(
                         calls = calls,
+                        scamFeed = scamFeed,
                         onOpenCall = { call ->
                             vm.loadCall(call.id)
                             navController.navigate("summary/${call.id}")
-                        }
+                        },
+                        onReportScam = { num, label -> vm.reportScam(num, label) }
                     )
                 }
                 composable("summary/{callId}") { backStackEntry ->
@@ -193,6 +197,7 @@ fun RelayApp(
                         ?: calls.firstOrNull { it.id == callId }
                     CallSummaryScreen(
                         call = displayCall,
+                        guardians = guardians,
                         onBack = { navController.popBackStack() },
                         onToggleSpam = { id, spam -> vm.setCallSpam(id, spam) },
                         onDelete = { id -> vm.deleteCall(id) { navController.popBackStack() } }
@@ -211,12 +216,15 @@ fun RelayApp(
                         }
                     )
                 }
-                composable("instructions") {
-                    InstructionsScreen(
+                composable("family") {
+                    FamilyScreen(
+                        guardians = guardians,
                         instructions = instructions,
-                        onToggle = { ins, en -> vm.toggleInstruction(ins, en) },
-                        onAdd = { cat, txt -> vm.addInstruction(cat, txt) },
-                        onDelete = { vm.deleteInstruction(it) }
+                        onAddGuardian = { name, phone, rel -> vm.addGuardian(name, phone, rel) },
+                        onDeleteGuardian = { vm.deleteGuardian(it) },
+                        onToggleInstruction = { ins, en -> vm.toggleInstruction(ins, en) },
+                        onAddInstruction = { cat, txt -> vm.addInstruction(cat, txt) },
+                        onDeleteInstruction = { vm.deleteInstruction(it) }
                     )
                 }
                 composable("settings") {

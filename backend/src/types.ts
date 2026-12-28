@@ -37,6 +37,20 @@ export interface Instruction {
   enabled: boolean;
 }
 
+export interface Guardian {
+  id: string;
+  name: string;
+  phone: string;
+  relation: string;
+}
+
+export interface ScamReport {
+  number: string;
+  spamScore: number;
+  label: string;
+  reports: number;
+}
+
 export interface AssistantConfig {
   assistantName: string;
   userName: string;

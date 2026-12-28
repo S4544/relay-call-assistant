@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.relay.assistant.data.model.CallDto
+import com.relay.assistant.data.model.GuardianDto
 import com.relay.assistant.data.model.Speaker
 import com.relay.assistant.ui.components.IntentChip
 import com.relay.assistant.ui.theme.RelayColors
@@ -65,6 +66,7 @@ import com.relay.assistant.ui.theme.RelayColors
 @Composable
 fun CallSummaryScreen(
     call: CallDto?,
+    guardians: List<GuardianDto> = emptyList(),
     onBack: () -> Unit,
     onToggleSpam: (String, Boolean) -> Unit = { _, _ -> },
     onDelete: (String) -> Unit = {}
@@ -235,6 +237,29 @@ fun CallSummaryScreen(
                                 Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(if (call.spam) "Mark safe" else "Report spam")
+                            }
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        val guardianDigits = guardians.firstOrNull()?.phone?.filter { it.isDigit() }.orEmpty()
+                                        val msg = Uri.encode(
+                                            "Relay Shield Alert: Suspicious call from ${call.callerLabel ?: call.fromNumber} (${call.fromNumber}). Summary: ${call.summary ?: "Please check on me."}"
+                                        )
+                                        val url = if (guardianDigits.isNotEmpty()) {
+                                            "https://wa.me/$guardianDigits?text=$msg"
+                                        } else {
+                                            "https://wa.me/?text=$msg"
+                                        }
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                    }.onFailure {
+                                        android.widget.Toast.makeText(context, "WhatsApp not available", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Danger)
+                            ) {
+                                Icon(Icons.Rounded.WarningAmber, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Alert Family on WhatsApp")
                             }
                         }
                     }

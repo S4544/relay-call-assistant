@@ -124,4 +124,47 @@ describe("Relay API & WebSocket", () => {
     expect(types).toContain("intent");
     expect(types).toContain("call_ended");
   });
+
+  it("manages family guardians and community scam feed", async () => {
+    built = await buildApp({ dbPath: ":memory:", simDelayScale: 0 });
+    const { app } = built;
+
+    // Guardians CRUD
+    const emptyGuardians = await app.inject({ method: "GET", url: "/api/guardians" });
+    expect(emptyGuardians.statusCode).toBe(200);
+    expect(emptyGuardians.json()).toEqual([]);
+
+    const createdGuardian = await app.inject({
+      method: "POST",
+      url: "/api/guardians",
+      payload: { name: "Papa", phone: "+919876543210", relation: "Father" },
+    });
+    expect(createdGuardian.statusCode).toBe(201);
+    const guardianId = createdGuardian.json().id;
+    expect(createdGuardian.json().name).toBe("Papa");
+    expect(createdGuardian.json().relation).toBe("Father");
+
+    const listGuardians = await app.inject({ method: "GET", url: "/api/guardians" });
+    expect(listGuardians.statusCode).toBe(200);
+    expect(listGuardians.json()).toHaveLength(1);
+
+    const delGuardian = await app.inject({ method: "DELETE", url: `/api/guardians/${guardianId}` });
+    expect(delGuardian.statusCode).toBe(204);
+
+    // Scam feed & reporting
+    const feed = await app.inject({ method: "GET", url: "/api/scam-feed" });
+    expect(feed.statusCode).toBe(200);
+    expect(feed.json().length).toBeGreaterThanOrEqual(1);
+
+    const report = await app.inject({
+      method: "POST",
+      url: "/api/scam-report",
+      payload: { fromNumber: "+919900112233", label: "Digital Arrest Scam" },
+    });
+    expect(report.statusCode).toBe(201);
+    expect(report.json().number).toBe("+919900112233");
+    expect(report.json().label).toBe("Digital Arrest Scam");
+    expect(report.json().spamScore).toBeGreaterThanOrEqual(0.8);
+  });
 });
+

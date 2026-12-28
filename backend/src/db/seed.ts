@@ -17,23 +17,23 @@ export function defaultConfig(userName = "Alex"): AssistantConfig {
   };
 }
 
-/** The four starter rules from the design doc (Instructions screen). */
+/** Starter Scam Shield rules for family & cyber-fraud protection. */
 export function defaultInstructions(): Omit<Instruction, "id">[] {
   return [
-    { category: "Deliveries", text: "Ask them to leave the package at the front door. No signature needed.", enabled: true },
-    { category: "Sales & spam", text: "Politely decline, ask them to remove my number from their list, and end the call.", enabled: true },
-    { category: "Doctors & banks", text: "Take a detailed message with a callback number and mark it urgent.", enabled: true },
-    { category: "Unknown", text: "Find out who they are and why they're calling, then take a message.", enabled: true },
+    { category: "Digital Arrest & Police", text: "Flag any caller claiming CBI, Police, or Customs arrest/parcel seizure as HIGH RISK.", enabled: true },
+    { category: "KYC / Bank / OTP", text: "Warn immediately if caller asks for OTP, UPI PIN, Aadhaar, or bank KYC update.", enabled: true },
+    { category: "Fake Courier / Customs", text: "Flag calls claiming customs duty or illegal parcel detention.", enabled: true },
+    { category: "Loan & Lottery", text: "Auto-flag promotional loan offers, prize/lottery, and electricity disconnect threats.", enabled: true },
   ];
 }
 
-/** A few known spam / robocall numbers for the local reputation table. */
+/** Known India & global scam/spam numbers for the community scam feed. */
 export const SEED_REPUTATION = [
-  { number: "+18885550199", spamScore: 0.97, label: "Scam Likely", reports: 1243 },
-  { number: "+18005550142", spamScore: 0.92, label: "Telemarketer", reports: 611 },
-  { number: "+12025550173", spamScore: 0.88, label: "Car warranty robocall", reports: 389 },
-  { number: "+14155550111", spamScore: 0.81, label: "Suspected spam", reports: 77 },
-  { number: "+18775550123", spamScore: 0.05, label: "Amazon Logistics", reports: 0 },
+  { number: "+911409901234", spamScore: 0.98, label: "Digital Arrest Scam", reports: 1842 },
+  { number: "+918800550199", spamScore: 0.95, label: "Fake Bank KYC / OTP", reports: 1243 },
+  { number: "+919820550142", spamScore: 0.92, label: "Customs / FedEx Scam", reports: 811 },
+  { number: "+917045550173", spamScore: 0.88, label: "Electricity Disconnect Scam", reports: 489 },
+  { number: "+18885550199", spamScore: 0.85, label: "Loan / Telemarketer", reports: 277 },
 ];
 
 interface SeedCall {

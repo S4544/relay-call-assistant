@@ -32,6 +32,8 @@ class MainViewModel @Inject constructor(
     val liveCall: StateFlow<CallDto?> = repo.liveCall
     val liveIntentReason: StateFlow<String?> = repo.liveIntentReason
     val showIncomingCard: StateFlow<Boolean> = repo.showIncomingCard
+    val guardians: StateFlow<List<com.relay.assistant.data.model.GuardianDto>> = repo.guardians
+    val scamFeed: StateFlow<List<com.relay.assistant.data.model.ScamReportDto>> = repo.scamFeed
     val wsConnected: StateFlow<Boolean> = repo.wsConnected
 
     val serverUrl: StateFlow<String> = prefs.serverUrlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, "")
@@ -235,6 +237,32 @@ class MainViewModel @Inject constructor(
             repo.checkHealth()
                 .onSuccess { _healthStatus.value = "Connected (${it.mode} mode)" }
                 .onFailure { _healthStatus.value = "Unreachable: ${it.localizedMessage ?: "error"}" }
+        }
+    }
+
+    fun addGuardian(name: String, phone: String, relation: String = "Family") {
+        if (name.isBlank() || phone.isBlank()) return
+        viewModelScope.launch {
+            repo.addGuardian(name.trim(), phone.trim(), relation.trim().ifBlank { "Family" })
+                .onSuccess { _messages.tryEmit("Guardian ${it.name} added") }
+                .onFailure { _messages.tryEmit("Failed to add guardian: ${it.localizedMessage}") }
+        }
+    }
+
+    fun deleteGuardian(id: String) {
+        viewModelScope.launch {
+            repo.deleteGuardian(id)
+                .onSuccess { _messages.tryEmit("Guardian removed") }
+                .onFailure { _messages.tryEmit("Failed to remove guardian: ${it.localizedMessage}") }
+        }
+    }
+
+    fun reportScam(fromNumber: String, label: String) {
+        if (fromNumber.isBlank() || label.isBlank()) return
+        viewModelScope.launch {
+            repo.reportScam(fromNumber.trim(), label.trim())
+                .onSuccess { _messages.tryEmit("Reported ${it.number} to India Scam Feed") }
+                .onFailure { _messages.tryEmit("Report failed: ${it.localizedMessage}") }
         }
     }
 }

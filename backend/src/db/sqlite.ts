@@ -321,9 +321,49 @@ export class SqliteRepository implements Repository {
     return r?.caller_label ?? null;
   }
 
+  private ensureGuardiansTable() {
+    this.db.exec(
+      `CREATE TABLE IF NOT EXISTS guardians (
+         id TEXT PRIMARY KEY,
+         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+         name TEXT NOT NULL,
+         phone TEXT NOT NULL,
+         relation TEXT NOT NULL,
+         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+       )`,
+    );
+  }
+
+  async listGuardians(userId: string): Promise<import("../types.js").Guardian[]> {
+    this.ensureGuardiansTable();
+    return (this.db.prepare("SELECT id, name, phone, relation FROM guardians WHERE user_id = ? ORDER BY created_at ASC").all(userId) as Row[]).map(
+      (r) => ({ id: r.id, name: r.name, phone: r.phone, relation: r.relation }),
+    );
+  }
+
+  async createGuardian(userId: string, g: import("../types.js").Guardian): Promise<import("../types.js").Guardian> {
+    this.ensureGuardiansTable();
+    this.db.prepare("INSERT INTO guardians (id, user_id, name, phone, relation) VALUES (?, ?, ?, ?, ?)").run(g.id, userId, g.name, g.phone, g.relation);
+    return g;
+  }
+
+  async deleteGuardian(userId: string, id: string): Promise<boolean> {
+    this.ensureGuardiansTable();
+    return this.db.prepare("DELETE FROM guardians WHERE user_id = ? AND id = ?").run(userId, id).changes > 0;
+  }
+
   async getReputation(number: string): Promise<Reputation | null> {
     const r = this.db.prepare("SELECT * FROM phone_reputation WHERE number = ?").get(number) as Row | undefined;
     return r ? { number: r.number, spamScore: r.spam_score, label: r.label, reports: r.reports } : null;
+  }
+
+  async listReputations(limit = 30): Promise<Reputation[]> {
+    return (this.db.prepare("SELECT * FROM phone_reputation ORDER BY reports DESC LIMIT ?").all(limit) as Row[]).map((r) => ({
+      number: r.number,
+      spamScore: r.spam_score,
+      label: r.label,
+      reports: r.reports,
+    }));
   }
 
   async upsertReputation(rep: Reputation): Promise<void> {

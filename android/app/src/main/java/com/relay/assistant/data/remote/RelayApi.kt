@@ -83,4 +83,19 @@ interface RelayApi {
 
     @POST("api/devices/fcm-token")
     suspend fun registerFcmToken(@Body body: com.relay.assistant.data.model.FcmTokenRequest): Response<Unit>
+
+    @GET("api/guardians")
+    suspend fun listGuardians(): List<com.relay.assistant.data.model.GuardianDto>
+
+    @POST("api/guardians")
+    suspend fun createGuardian(@Body body: com.relay.assistant.data.model.CreateGuardianRequest): com.relay.assistant.data.model.GuardianDto
+
+    @DELETE("api/guardians/{id}")
+    suspend fun deleteGuardian(@Path("id") id: String): Response<Unit>
+
+    @GET("api/scam-feed")
+    suspend fun getScamFeed(): List<com.relay.assistant.data.model.ScamReportDto>
+
+    @POST("api/scam-report")
+    suspend fun reportScam(@Body body: com.relay.assistant.data.model.ReportScamRequest): com.relay.assistant.data.model.ScamReportDto
 }
