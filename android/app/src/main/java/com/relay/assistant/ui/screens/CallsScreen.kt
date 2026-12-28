@@ -61,7 +61,7 @@ fun CallsScreen(
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("My Call Log") }
     var filter by remember { mutableStateOf("All") }
-    val filters = listOf("All", "Scam", "Urgent", "Delivery", "Medical")
+    val filters = listOf("All", "Fraud", "Marketing", "Delivery", "Bank", "Medical", "Urgent")
 
     var showReportDialog by remember { mutableStateOf(false) }
     var reportNumber by remember { mutableStateOf("") }
@@ -69,10 +69,12 @@ fun CallsScreen(
 
     val filteredCalls = remember(calls, filter, query) {
         val byChip = when (filter) {
-            "Scam" -> calls.filter { it.spam }
-            "Urgent" -> calls.filter { it.urgent }
+            "Fraud" -> calls.filter { it.spam || it.intent.name == "SPAM" }
+            "Marketing" -> calls.filter { it.intent.name == "MARKETING" }
             "Delivery" -> calls.filter { it.intent.name == "DELIVERY" }
+            "Bank" -> calls.filter { it.intent.name == "BANK" }
             "Medical" -> calls.filter { it.intent.name == "MEDICAL" }
+            "Urgent" -> calls.filter { it.urgent }
             else -> calls
         }
         val q = query.trim().lowercase()

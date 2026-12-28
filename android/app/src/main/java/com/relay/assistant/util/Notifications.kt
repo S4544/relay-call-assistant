@@ -15,6 +15,7 @@ import com.relay.assistant.MainActivity
 
 object Notifications {
     const val CHANNEL_SCREENING = "relay_screening_live"
+    const val CHANNEL_MESSAGE_SHIELD = "relay_message_shield"
     private const val NOTIF_ID_LIVE = 1001
 
     fun ensureChannels(context: Context) {
@@ -27,7 +28,16 @@ object Notifications {
             description = "Alerts when Relay is screening an incoming unknown call"
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
         }
+        val msgChannel = NotificationChannel(
+            CHANNEL_MESSAGE_SHIELD,
+            "All-App Message & Fraud Alerts",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alerts classifying incoming messages from any app as Fraud, Marketing, Delivery, or Bank"
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+        }
         nm.createNotificationChannel(channel)
+        nm.createNotificationChannel(msgChannel)
     }
 
     fun showIncomingScreeningAlert(
@@ -53,13 +63,13 @@ object Notifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val subtitle = if (spamScore >= 0.7) {
-            "$label (${(spamScore * 100).toInt()}% spam risk) • Relay is answering"
+            "$label (${(spamScore * 100).toInt()}% fraud risk) • Relay Shield alert"
         } else {
-            "$label • Relay is screening this call"
+            "$label • Relay Shield is screening"
         }
         val notif = NotificationCompat.Builder(context, CHANNEL_SCREENING)
             .setSmallIcon(android.R.drawable.ic_menu_call)
-            .setContentTitle("Screening $fromNumber")
+            .setContentTitle("Incoming Call: $fromNumber")
             .setContentText(subtitle)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -69,5 +79,48 @@ object Notifications {
             .build()
 
         NotificationManagerCompat.from(context).notify(NOTIF_ID_LIVE, notif)
+    }
+
+    fun showMessageClassificationAlert(
+        context: Context,
+        appName: String,
+        sender: String,
+        categoryLabel: String,
+        preview: String,
+        isFraud: Boolean
+    ) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        ensureChannels(context)
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val notifId = ((appName + sender + preview).hashCode() and 0x7fffffff).coerceAtLeast(2000)
+        val pi = PendingIntent.getActivity(
+            context,
+            notifId,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = if (isFraud) {
+            "FRAUD ALERT • $appName ($sender)"
+        } else {
+            "$categoryLabel • $appName ($sender)"
+        }
+        val notif = NotificationCompat.Builder(context, CHANNEL_MESSAGE_SHIELD)
+            .setSmallIcon(if (isFraud) android.R.drawable.ic_dialog_alert else android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(preview)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$categoryLabel detected from $sender ($appName):\n$preview"))
+            .setPriority(if (isFraud) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+
+        NotificationManagerCompat.from(context).notify(notifId, notif)
     }
 }

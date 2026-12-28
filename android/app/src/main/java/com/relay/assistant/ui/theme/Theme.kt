@@ -68,6 +68,7 @@ private val RelayTypography = Typography(
 fun intentColors(intent: IntentType): Pair<Color, Color> = when (intent) {
     IntentType.DELIVERY -> Color(0xFFE0F2FE) to Color(0xFF0369A1)
     IntentType.SPAM -> RelayColors.DangerSoft to Color(0xFFB91C1C)
+    IntentType.MARKETING -> Color(0xFFFEF3C7) to Color(0xFFD97706)
     IntentType.MEDICAL -> RelayColors.IndigoSoft to RelayColors.Indigo
     IntentType.BANK -> RelayColors.WarningSoft to Color(0xFFB45309)
     IntentType.PERSONAL -> RelayColors.MintSoft to RelayColors.MintDark

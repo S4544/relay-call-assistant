@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.MedicalServices
@@ -94,6 +95,7 @@ fun CallRowCard(call: CallDto, onClick: () -> Unit) {
     val icon = when (call.intent) {
         IntentType.DELIVERY -> Icons.Rounded.LocalShipping
         IntentType.SPAM -> Icons.Rounded.Shield
+        IntentType.MARKETING -> Icons.Rounded.Campaign
         IntentType.MEDICAL -> Icons.Rounded.MedicalServices
         else -> Icons.Rounded.Person
     }

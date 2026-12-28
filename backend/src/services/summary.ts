@@ -40,7 +40,7 @@ async function geminiSummary(input: SummaryInput, apiKey: string, model: string,
   const sys =
     `You analyze and summarize phone calls screened by an AI assistant on behalf of ${input.config.userName}. ` +
     `Return ONLY a JSON object: {"summary": string (1-2 sentences, addressed to ${input.config.userName}, include names, dates, numbers), ` +
-    `"intent": one of "delivery","spam","medical","bank","personal","business","unknown", "urgent": boolean, "spam": boolean, ` +
+    `"intent": one of "delivery","spam","marketing","medical","bank","personal","business","unknown", "urgent": boolean, "spam": boolean, ` +
     `"actions": array subset of ["call_back","add_to_calendar","text_reply"], "callerLabel": short caller name/org or null}.`;
   const hints = input.hints ? `\nLive hints: ${JSON.stringify(input.hints)}` : "";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -74,7 +74,7 @@ async function openAiSummary(input: SummaryInput, apiKey: string, model: string,
   const sys =
     `You summarize phone calls screened by an AI assistant on behalf of ${input.config.userName}. ` +
     `Return ONLY a JSON object: {"summary": string (1-2 sentences, addressed to ${input.config.userName}, include names, dates, numbers), ` +
-    `"intent": one of "delivery","spam","medical","bank","personal","business","unknown", "urgent": boolean, "spam": boolean, ` +
+    `"intent": one of "delivery","spam","marketing","medical","bank","personal","business","unknown", "urgent": boolean, "spam": boolean, ` +
     `"actions": array subset of ["call_back","add_to_calendar","text_reply"], "callerLabel": short caller name/org or null}.`;
   const hints = input.hints ? `\nLive hints from the call agent: ${JSON.stringify(input.hints)}` : "";
   const res = await fetchImpl("https://api.openai.com/v1/chat/completions", {
@@ -108,11 +108,15 @@ async function openAiSummary(input: SummaryInput, apiKey: string, model: string,
 const KEYWORDS: [Intent, RegExp][] = [
   [
     "spam",
-    /\b(warranty|extended|offer|promotion|free|prize|winner|survey|insurance quote|lower your|loan|crypto|irs|social security|kyc|upi|otp|aadhaar|pan card|customs|digital arrest|electricity bill|disconnect|lottery|credit limit)\b/i,
+    /\b(digital arrest|cbi|ncb|trai|police|kyc|otp|upi|aadhaar|pan card|customs|seized|electricity.*disconnect|lottery|prize|winner|crypto|irs|social security|arrest warrant|share pin)\b/i,
   ],
-  ["delivery", /\b(deliver|delivery|package|parcel|courier|amazon|fedex|ups|usps|dhl|driver|door)\b/i],
+  [
+    "marketing",
+    /\b(offer|promotion|discount|sale|cashback|promo|coupon|pre-approved|credit card|personal loan|insurance|emi|warranty|extended|survey|voucher|limited time)\b/i,
+  ],
+  ["delivery", /\b(deliver|delivery|package|parcel|courier|amazon|flipkart|swiggy|zomato|bluedart|delhivery|dtdc|fedex|ups|usps|dhl|driver|door|out for delivery)\b/i],
   ["medical", /\b(doctor|dr\.|dental|dentist|clinic|hospital|appointment|pharmacy|prescription|medical|nurse)\b/i],
-  ["bank", /\b(bank|chase|card|transaction|account|fraud|payment|credit|wells fargo|citi)\b/i],
+  ["bank", /\b(bank|sbi|hdfc|icici|axis|kotak|chase|card|transaction|account|payment|credit|neft|imps|rtgs)\b/i],
   ["business", /\b(recruit|interview|invoice|meeting|client|contract|proposal|role|position)\b/i],
   ["personal", /\b(mom|dad|friend|brother|sister|family|it's me|buddy)\b/i],
 ];

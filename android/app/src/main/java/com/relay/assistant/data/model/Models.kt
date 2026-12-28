@@ -7,13 +7,20 @@ import kotlinx.serialization.Serializable
 enum class IntentType {
     @SerialName("delivery") DELIVERY,
     @SerialName("spam") SPAM,
+    @SerialName("marketing") MARKETING,
     @SerialName("medical") MEDICAL,
     @SerialName("bank") BANK,
     @SerialName("personal") PERSONAL,
     @SerialName("business") BUSINESS,
     @SerialName("unknown") UNKNOWN;
 
-    fun displayName(): String = name.lowercase().replaceFirstChar { it.uppercase() }
+    fun displayName(): String = when (this) {
+        SPAM -> "Fraud / Scam"
+        MARKETING -> "Marketing"
+        DELIVERY -> "Delivery"
+        BANK -> "Bank / Alert"
+        else -> name.lowercase().replaceFirstChar { it.uppercase() }
+    }
 }
 
 @Serializable

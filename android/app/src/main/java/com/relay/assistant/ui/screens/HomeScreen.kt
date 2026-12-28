@@ -192,6 +192,45 @@ fun HomeScreen(
         }
 
         item {
+            var notifTick by remember { mutableStateOf(0) }
+            val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { notifTick++ }
+            val hasNotifListener = remember(notifTick) {
+                androidx.core.app.NotificationManagerCompat
+                    .getEnabledListenerPackages(context)
+                    .contains(context.packageName)
+            }
+            if (!hasNotifListener) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = RelayColors.WarningSoft)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Enable All-App Message Shield",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color(0xFFB45309)
+                        )
+                        Text(
+                            "Automatically detect Fraud, Marketing, Delivery & Bank alerts across WhatsApp, SMS, Telegram & all apps.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    notifLauncher.launch(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
+                        ) { Text("Allow All-App Detection") }
+                    }
+                }
+            }
+        }
+
+        item {
             val brush = if (isOn) {
                 Brush.linearGradient(listOf(RelayColors.Indigo, Color(0xFF5A4DF0)))
             } else {

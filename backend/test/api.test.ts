@@ -165,6 +165,18 @@ describe("Relay API & WebSocket", () => {
     expect(report.json().number).toBe("+919900112233");
     expect(report.json().label).toBe("Digital Arrest Scam");
     expect(report.json().spamScore).toBeGreaterThanOrEqual(0.8);
+
+    const marketingMsg = await app.inject({
+      method: "POST",
+      url: "/api/analyze-call",
+      payload: {
+        fromNumber: "WhatsApp",
+        callerLabel: "PromoBot (WhatsApp)",
+        transcriptText: "Exclusive pre-approved personal loan offer with 50% discount and cashback!",
+      },
+    });
+    expect(marketingMsg.statusCode).toBe(201);
+    expect(marketingMsg.json().intent).toBe("marketing");
   });
 });
 

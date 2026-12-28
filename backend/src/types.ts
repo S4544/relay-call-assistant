@@ -1,6 +1,6 @@
 // Shared domain types. These mirror API_CONTRACT.md exactly — do not rename fields.
 
-export const INTENTS = ["delivery", "spam", "medical", "bank", "personal", "business", "unknown"] as const;
+export const INTENTS = ["delivery", "spam", "marketing", "medical", "bank", "personal", "business", "unknown"] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export const CALL_STATUSES = ["ringing", "ai_active", "user_joined", "ended"] as const;
