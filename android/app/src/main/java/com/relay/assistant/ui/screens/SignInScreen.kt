@@ -1,6 +1,5 @@
 package com.relay.assistant.ui.screens
 
-import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,15 +18,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.OAuthProvider
+import com.google.firebase.auth.GoogleAuthProvider
 import com.relay.assistant.ui.theme.RelayColors
+import kotlinx.coroutines.launch
+
+private const val WEB_CLIENT_ID = "158694693260-e4sfo1fv1dhn3glc189sufmcrekgk032.apps.googleusercontent.com"
 
 @Composable
 fun SignInScreen(
@@ -35,6 +42,7 @@ fun SignInScreen(
     onContinueDemo: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
@@ -62,24 +70,37 @@ fun SignInScreen(
         Button(
             enabled = !loading,
             onClick = {
-                val activity = context as? Activity
-                if (activity == null) {
-                    errorMsg = "Could not find host activity"
-                    return@Button
-                }
                 loading = true
                 errorMsg = null
-                val provider = OAuthProvider.newBuilder("google.com").build()
-                FirebaseAuth.getInstance()
-                    .startActivityForSignInWithProvider(activity, provider)
-                    .addOnSuccessListener {
+                scope.launch {
+                    try {
+                        val cm = CredentialManager.create(context)
+                        val googleIdOption = GetGoogleIdOption.Builder()
+                            .setFilterByAuthorizedAccounts(false)
+                            .setServerClientId(WEB_CLIENT_ID)
+                            .setAutoSelectEnabled(false)
+                            .build()
+                        val req = GetCredentialRequest.Builder()
+                            .addCredentialOption(googleIdOption)
+                            .build()
+                        val result = cm.getCredential(context, req)
+                        val googleCred = GoogleIdTokenCredential.createFrom(result.credential.data)
+                        val firebaseCred = GoogleAuthProvider.getCredential(googleCred.idToken, null)
+                        FirebaseAuth.getInstance()
+                            .signInWithCredential(firebaseCred)
+                            .addOnSuccessListener {
+                                loading = false
+                                onSignedIn()
+                            }
+                            .addOnFailureListener { e ->
+                                loading = false
+                                errorMsg = e.localizedMessage ?: "Firebase sign-in failed"
+                            }
+                    } catch (e: Exception) {
                         loading = false
-                        onSignedIn()
+                        errorMsg = e.localizedMessage ?: "Google sign-in failed"
                     }
-                    .addOnFailureListener { e ->
-                        loading = false
-                        errorMsg = e.localizedMessage ?: "Sign-in failed"
-                    }
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
