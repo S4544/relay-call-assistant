@@ -149,8 +149,12 @@ fun CallSummaryScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    val i = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${call.fromNumber}"))
-                                    context.startActivity(i)
+                                    runCatching {
+                                        val i = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${call.fromNumber}"))
+                                        context.startActivity(i)
+                                    }.onFailure {
+                                        android.widget.Toast.makeText(context, "No phone dialer found", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
                             ) {
@@ -160,12 +164,16 @@ fun CallSummaryScreen(
                             }
                             OutlinedButton(
                                 onClick = {
-                                    val i = Intent(Intent.ACTION_INSERT).apply {
-                                        data = CalendarContract.Events.CONTENT_URI
-                                        putExtra(CalendarContract.Events.TITLE, "Follow up: ${call.callerLabel ?: call.fromNumber}")
-                                        putExtra(CalendarContract.Events.DESCRIPTION, call.summary ?: "")
+                                    runCatching {
+                                        val i = Intent(Intent.ACTION_INSERT).apply {
+                                            data = CalendarContract.Events.CONTENT_URI
+                                            putExtra(CalendarContract.Events.TITLE, "Follow up: ${call.callerLabel ?: call.fromNumber}")
+                                            putExtra(CalendarContract.Events.DESCRIPTION, call.summary ?: "")
+                                        }
+                                        context.startActivity(i)
+                                    }.onFailure {
+                                        android.widget.Toast.makeText(context, "No calendar app found", android.widget.Toast.LENGTH_SHORT).show()
                                     }
-                                    context.startActivity(i)
                                 }
                             ) {
                                 Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -174,10 +182,14 @@ fun CallSummaryScreen(
                             }
                             OutlinedButton(
                                 onClick = {
-                                    val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${call.fromNumber}")).apply {
-                                        putExtra("sms_body", "Hi, following up on your call.")
+                                    runCatching {
+                                        val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${call.fromNumber}")).apply {
+                                            putExtra("sms_body", "Hi, following up on your call.")
+                                        }
+                                        context.startActivity(i)
+                                    }.onFailure {
+                                        android.widget.Toast.makeText(context, "No SMS app found", android.widget.Toast.LENGTH_SHORT).show()
                                     }
-                                    context.startActivity(i)
                                 }
                             ) {
                                 Icon(Icons.Rounded.Message, contentDescription = null, modifier = Modifier.size(16.dp))

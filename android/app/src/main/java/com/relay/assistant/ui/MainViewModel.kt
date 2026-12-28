@@ -93,7 +93,12 @@ class MainViewModel @Inject constructor(
     }
 
     fun toggleScreenUnknown(enabled: Boolean) {
-        val cur = config.value ?: return
+        val cur = config.value
+        if (cur == null) {
+            _messages.tryEmit("Connecting to server, please wait…")
+            refresh()
+            return
+        }
         saveConfig(cur.copy(screenUnknown = enabled))
     }
 

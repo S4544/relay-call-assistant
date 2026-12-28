@@ -173,7 +173,8 @@ fun RelayApp(
                             navController.navigate("summary/${call.id}")
                         },
                         onOpenLive = { navController.navigate("live") },
-                        onSeeAllCalls = { navController.navigate("calls") }
+                        onSeeAllCalls = { navController.navigate("calls") },
+                        onRefresh = { vm.refresh() }
                     )
                 }
                 composable("calls") {
@@ -201,7 +202,11 @@ fun RelayApp(
                         onBack = { navController.popBackStack() },
                         onSendReply = { vm.replyToLiveCall(it) },
                         onJoinCall = { vm.joinLiveCall() },
-                        onEndCall = { vm.endLiveCall() }
+                        onEndCall = { vm.endLiveCall() },
+                        onViewSummary = { callId ->
+                            vm.loadCall(callId)
+                            navController.navigate("summary/$callId")
+                        }
                     )
                 }
                 composable("instructions") {

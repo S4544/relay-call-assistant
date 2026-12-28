@@ -51,6 +51,9 @@ import com.relay.assistant.data.model.StatsDto
 import com.relay.assistant.ui.components.CallRowCard
 import com.relay.assistant.ui.theme.RelayColors
 
+import androidx.compose.material.icons.rounded.Refresh
+import com.relay.assistant.ui.components.RelayLogoBadge
+
 @Composable
 fun HomeScreen(
     config: AssistantConfigDto?,
@@ -63,14 +66,15 @@ fun HomeScreen(
     onAnalyzeCall: (String, String?, String) -> Unit,
     onOpenCall: (CallDto) -> Unit,
     onOpenLive: () -> Unit,
-    onSeeAllCalls: () -> Unit
+    onSeeAllCalls: () -> Unit,
+    onRefresh: () -> Unit = {}
 ) {
     val userName = config?.userName ?: "Alex"
     val isOn = config?.screenUnknown ?: true
-    var showAnalyze by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var draftFrom by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var draftLabel by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-    var draftText by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var showAnalyze by remember { mutableStateOf(false) }
+    var draftFrom by remember { mutableStateOf("") }
+    var draftLabel by remember { mutableStateOf("") }
+    var draftText by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier
@@ -85,12 +89,37 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("Good day, $userName", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        if (wsConnected) "Connected • Live screening ready" else "Connecting to server…",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    RelayLogoBadge(size = 40.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Good day, $userName", style = MaterialTheme.typography.headlineMedium)
+                        Text(
+                            if (wsConnected) "Connected • Live screening ready" else "Connecting to server…",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+                androidx.compose.material3.IconButton(onClick = onRefresh) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = RelayColors.Indigo)
+                }
+            }
+        }
+
+        if (config == null) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = RelayColors.WarningSoft)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Loading settings from server…", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = onRefresh) { Text("Retry") }
+                    }
                 }
             }
         }
@@ -211,21 +240,33 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Button(
                             onClick = { onSimulateCall("delivery") },
+                            modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Delivery")
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("Delivery", maxLines = 1)
                         }
-                        OutlinedButton(onClick = { onSimulateCall("medical") }) {
-                            Text("Clinic")
+                        OutlinedButton(
+                            onClick = { onSimulateCall("medical") },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        ) {
+                            Text("Clinic", maxLines = 1)
                         }
-                        OutlinedButton(onClick = { onSimulateCall("spam") }) {
-                            Text("Spam")
+                        OutlinedButton(
+                            onClick = { onSimulateCall("spam") },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        ) {
+                            Text("Spam", maxLines = 1)
                         }
                     }
                     Spacer(Modifier.height(8.dp))

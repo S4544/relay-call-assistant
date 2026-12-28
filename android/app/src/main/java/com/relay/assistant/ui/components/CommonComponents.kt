@@ -46,6 +46,32 @@ import com.relay.assistant.data.model.IntentType
 import com.relay.assistant.ui.theme.RelayColors
 import com.relay.assistant.ui.theme.intentColors
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.Dp
+
+@Composable
+fun RelayLogoBadge(size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.size(size),
+        shape = RoundedCornerShape(size * 0.28f),
+        color = RelayColors.Indigo
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(size * 0.2f),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val barW = size * 0.09f
+            Box(Modifier.width(barW).height(size * 0.24f).clip(CircleShape).background(RelayColors.Mint))
+            Box(Modifier.width(barW).height(size * 0.44f).clip(CircleShape).background(RelayColors.Mint))
+            Box(Modifier.width(barW).height(size * 0.62f).clip(CircleShape).background(Color.White))
+            Box(Modifier.width(barW).height(size * 0.44f).clip(CircleShape).background(RelayColors.Mint))
+            Box(Modifier.width(barW).height(size * 0.24f).clip(CircleShape).background(RelayColors.Mint))
+        }
+    }
+}
+
 @Composable
 fun IntentChip(intent: IntentType, modifier: Modifier = Modifier) {
     val (bg, fg) = intentColors(intent)
@@ -150,6 +176,8 @@ fun IncomingCallerOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xD9111322))
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {

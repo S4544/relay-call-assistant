@@ -62,7 +62,8 @@ fun LiveCallScreen(
     onBack: () -> Unit,
     onSendReply: (String) -> Unit,
     onJoinCall: () -> Unit,
-    onEndCall: () -> Unit
+    onEndCall: () -> Unit,
+    onViewSummary: (String) -> Unit = {}
 ) {
     var draft by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -206,6 +207,19 @@ fun LiveCallScreen(
                                 Spacer(Modifier.width(4.dp))
                                 Text("End")
                             }
+                        }
+                    }
+                }
+            } else if (call != null && call.status == CallStatus.ENDED) {
+                Surface(color = RelayColors.Surface, shadowElevation = 4.dp) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        Button(
+                            onClick = { onViewSummary(call.id) },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
+                        ) {
+                            Text("View AI summary", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
