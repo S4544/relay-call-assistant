@@ -14,21 +14,23 @@ import androidx.compose.ui.unit.sp
 import com.relay.assistant.data.model.IntentType
 
 object RelayColors {
-    val Indigo = Color(0xFF3B2FD9)
-    val IndigoDark = Color(0xFF281FA6)
-    val IndigoSoft = Color(0xFFECEBFC)
-    val Mint = Color(0xFF2EE6A6)
-    val MintDark = Color(0xFF0E9F6E)
-    val MintSoft = Color(0xFFE3FBF2)
-    val Background = Color(0xFFF6F7FB)
+    val Navy = Color(0xFF0F172A)
+    val NavyLight = Color(0xFF1E293B)
+    val Indigo = Color(0xFF4F46E5)
+    val IndigoDark = Color(0xFF3730A3)
+    val IndigoSoft = Color(0xFFEEF2FF)
+    val Mint = Color(0xFF10B981)
+    val MintDark = Color(0xFF047857)
+    val MintSoft = Color(0xFFECFDF5)
+    val Background = Color(0xFFF8FAFC)
     val Surface = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF141624)
-    val Muted = Color(0xFF6B7280)
-    val Border = Color(0xFFE5E7EB)
-    val Danger = Color(0xFFEF4444)
-    val DangerSoft = Color(0xFFFEE2E2)
-    val Warning = Color(0xFFF59E0B)
-    val WarningSoft = Color(0xFFFEF3C7)
+    val Ink = Color(0xFF0F172A)
+    val Muted = Color(0xFF64748B)
+    val Border = Color(0xFFE2E8F0)
+    val Danger = Color(0xFFDC2626)
+    val DangerSoft = Color(0xFFFEF2F2)
+    val Warning = Color(0xFFD97706)
+    val WarningSoft = Color(0xFFFFFBEB)
 }
 
 private val LightScheme = lightColorScheme(
@@ -37,14 +39,14 @@ private val LightScheme = lightColorScheme(
     primaryContainer = RelayColors.IndigoSoft,
     onPrimaryContainer = RelayColors.IndigoDark,
     secondary = RelayColors.Mint,
-    onSecondary = RelayColors.Ink,
+    onSecondary = Color.White,
     secondaryContainer = RelayColors.MintSoft,
     onSecondaryContainer = RelayColors.MintDark,
     background = RelayColors.Background,
     onBackground = RelayColors.Ink,
     surface = RelayColors.Surface,
     onSurface = RelayColors.Ink,
-    surfaceVariant = Color(0xFFF0F2F8),
+    surfaceVariant = Color(0xFFF1F5F9),
     onSurfaceVariant = RelayColors.Muted,
     outline = RelayColors.Border,
     error = RelayColors.Danger
@@ -57,23 +59,26 @@ private val RelayShapes = Shapes(
 )
 
 private val RelayTypography = Typography(
-    headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = RelayColors.Ink),
-    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RelayColors.Ink),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = RelayColors.Ink),
+    headlineMedium = TextStyle(fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, color = RelayColors.Ink),
+    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, color = RelayColors.Ink),
+    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = RelayColors.Ink),
+    titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = RelayColors.Ink),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, color = RelayColors.Ink),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, color = RelayColors.Muted),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    bodyMedium = TextStyle(fontSize = 13.5.sp, lineHeight = 19.sp, color = RelayColors.Muted),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, color = RelayColors.Muted),
+    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
 )
 
 fun intentColors(intent: IntentType): Pair<Color, Color> = when (intent) {
-    IntentType.DELIVERY -> Color(0xFFE0F2FE) to Color(0xFF0369A1)
+    IntentType.DELIVERY -> Color(0xFFEFF6FF) to Color(0xFF1D4ED8)
     IntentType.SPAM -> RelayColors.DangerSoft to Color(0xFFB91C1C)
-    IntentType.MARKETING -> Color(0xFFFEF3C7) to Color(0xFFD97706)
-    IntentType.MEDICAL -> RelayColors.IndigoSoft to RelayColors.Indigo
-    IntentType.BANK -> RelayColors.WarningSoft to Color(0xFFB45309)
+    IntentType.MARKETING -> RelayColors.WarningSoft to Color(0xFFB45309)
+    IntentType.MEDICAL -> RelayColors.IndigoSoft to RelayColors.IndigoDark
+    IntentType.BANK -> Color(0xFFF5F3FF) to Color(0xFF6D28D9)
     IntentType.PERSONAL -> RelayColors.MintSoft to RelayColors.MintDark
-    IntentType.BUSINESS -> Color(0xFFF3E8FF) to Color(0xFF7E22CE)
-    IntentType.UNKNOWN -> Color(0xFFF3F4F6) to RelayColors.Muted
+    IntentType.BUSINESS -> Color(0xFFF1F5F9) to Color(0xFF334155)
+    IntentType.UNKNOWN -> Color(0xFFF1F5F9) to RelayColors.Muted
 }
 
 @Composable

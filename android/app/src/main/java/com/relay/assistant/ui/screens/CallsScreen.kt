@@ -1,8 +1,10 @@
 package com.relay.assistant.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
@@ -44,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.relay.assistant.data.model.CallDto
@@ -59,7 +63,7 @@ fun CallsScreen(
     onReportScam: (fromNumber: String, label: String) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf("My Call Log") }
+    var tab by remember { mutableStateOf("Activity Log") }
     var filter by remember { mutableStateOf("All") }
     val filters = listOf("All", "Fraud", "Marketing", "Delivery", "Bank", "Medical", "Urgent")
 
@@ -105,31 +109,57 @@ fun CallsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Scam Feed & Calls", style = MaterialTheme.typography.headlineMedium)
-                OutlinedButton(onClick = { showReportDialog = true }) {
+                Column {
+                    Text("Scam Feed", style = MaterialTheme.typography.headlineMedium)
+                    Text("Calls, app messages & community alerts", style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = { showReportDialog = true },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Danger),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Icon(Icons.Rounded.Report, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Report")
+                    Text("Report", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = RelayColors.Surface,
+                border = BorderStroke(1.dp, RelayColors.Border),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Activity Log", "India Scam Feed").forEach { mode ->
+                        val selected = tab == mode
+                        Button(
+                            onClick = { tab = mode },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (selected) RelayColors.Navy else Color.Transparent,
+                                contentColor = if (selected) Color.White else RelayColors.Muted
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
+                        ) {
+                            Text(mode, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("My Call Log", "India Scam Feed").forEach { mode ->
-                    FilterChip(
-                        selected = tab == mode,
-                        onClick = { tab = mode },
-                        label = { Text(mode) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search number, scam type, or summary") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                placeholder = { Text("Search number, app, or scam type") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = RelayColors.Muted) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = "" }) {
@@ -138,14 +168,16 @@ fun CallsScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = RelayColors.Surface,
-                    unfocusedContainerColor = RelayColors.Surface
+                    unfocusedContainerColor = RelayColors.Surface,
+                    focusedBorderColor = RelayColors.Indigo,
+                    unfocusedBorderColor = RelayColors.Border
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (tab == "My Call Log") {
+            if (tab == "Activity Log") {
                 Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier
@@ -169,18 +201,19 @@ fun CallsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (tab == "My Call Log") {
+            if (tab == "Activity Log") {
                 if (filteredCalls.isEmpty()) {
                     item {
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                            border = BorderStroke(1.dp, RelayColors.Border)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                                Text("No calls yet", style = MaterialTheme.typography.titleMedium)
+                                Text("No matching activity", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Incoming unknown calls and analyzed conversations will appear here automatically.",
+                                    "Incoming calls and classified app messages will appear here automatically.",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -196,7 +229,8 @@ fun CallsScreen(
                     item {
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                            border = BorderStroke(1.dp, RelayColors.Border)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                                 Text("No matching scam reports", style = MaterialTheme.typography.titleMedium)
@@ -212,7 +246,8 @@ fun CallsScreen(
                     items(filteredFeed, key = { it.number }) { report ->
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                            colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                            border = BorderStroke(1.dp, RelayColors.Border)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -221,11 +256,20 @@ fun CallsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.WarningAmber,
-                                    contentDescription = null,
-                                    tint = RelayColors.Danger
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(RelayColors.DangerSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = RelayColors.Danger,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(report.number, style = MaterialTheme.typography.titleMedium)
                                     Text(report.label, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB91C1C))
@@ -236,8 +280,8 @@ fun CallsScreen(
                                 ) {
                                     Text(
                                         "${report.reports} reports",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFFB91C1C),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = RelayColors.Danger,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }

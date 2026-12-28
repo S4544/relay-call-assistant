@@ -93,21 +93,34 @@ fun RelayApp(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 if (showBottomBar) {
-                    NavigationBar(containerColor = RelayColors.Surface) {
-                        TABS.forEach { tab ->
-                            val selected = navBackStack?.destination?.hierarchy?.any { it.route == tab.route } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
-                            )
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.HorizontalDivider(color = RelayColors.Border, thickness = 1.dp)
+                        NavigationBar(
+                            containerColor = RelayColors.Surface,
+                            tonalElevation = androidx.compose.ui.unit.Dp(0f)
+                        ) {
+                            TABS.forEach { tab ->
+                                val selected = navBackStack?.destination?.hierarchy?.any { it.route == tab.route } == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        navController.navigate(tab.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                    label = { Text(tab.label) },
+                                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                        selectedIconColor = RelayColors.Indigo,
+                                        selectedTextColor = RelayColors.Ink,
+                                        indicatorColor = RelayColors.IndigoSoft,
+                                        unselectedIconColor = RelayColors.Muted,
+                                        unselectedTextColor = RelayColors.Muted
+                                    )
+                                )
+                            }
                         }
                     }
                 }

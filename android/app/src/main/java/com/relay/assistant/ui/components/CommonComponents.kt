@@ -53,23 +53,23 @@ import androidx.compose.ui.unit.Dp
 
 @Composable
 fun RelayLogoBadge(size: Dp = 44.dp, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.size(size),
-        shape = RoundedCornerShape(size * 0.28f),
-        color = RelayColors.Indigo
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.28f))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(RelayColors.Navy, RelayColors.Indigo)
+                )
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(size * 0.2f),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val barW = size * 0.09f
-            Box(Modifier.width(barW).height(size * 0.24f).clip(CircleShape).background(RelayColors.Mint))
-            Box(Modifier.width(barW).height(size * 0.44f).clip(CircleShape).background(RelayColors.Mint))
-            Box(Modifier.width(barW).height(size * 0.62f).clip(CircleShape).background(Color.White))
-            Box(Modifier.width(barW).height(size * 0.44f).clip(CircleShape).background(RelayColors.Mint))
-            Box(Modifier.width(barW).height(size * 0.24f).clip(CircleShape).background(RelayColors.Mint))
-        }
+        Icon(
+            imageVector = Icons.Rounded.Shield,
+            contentDescription = "Relay Shield",
+            tint = RelayColors.Mint,
+            modifier = Modifier.size(size * 0.56f)
+        )
     }
 }
 
@@ -107,7 +107,8 @@ fun CallRowCard(call: CallDto, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(1.dp, RelayColors.Border),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -136,12 +137,12 @@ fun CallRowCard(call: CallDto, onClick: () -> Unit) {
                         Spacer(Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = RelayColors.WarningSoft
+                            color = RelayColors.DangerSoft
                         ) {
                             Text(
                                 "Urgent",
-                                color = Color(0xFFB45309),
-                                style = MaterialTheme.typography.labelMedium,
+                                color = RelayColors.Danger,
+                                style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -151,14 +152,14 @@ fun CallRowCard(call: CallDto, onClick: () -> Unit) {
                 Text(
                     text = call.summary ?: call.fromNumber,
                     style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IntentChip(call.intent)
                     if (call.durationS > 0) {
-                        Text("${call.durationS}s", style = MaterialTheme.typography.labelMedium, color = RelayColors.Muted)
+                        Text("${call.durationS}s", style = MaterialTheme.typography.labelSmall, color = RelayColors.Muted)
                     }
                 }
             }

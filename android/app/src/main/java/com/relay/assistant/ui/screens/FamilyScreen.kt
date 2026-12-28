@@ -3,8 +3,10 @@ package com.relay.assistant.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -36,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -75,9 +80,9 @@ fun FamilyScreen(
     fun sendWhatsAppAlert(phone: String? = null) {
         val names = guardians.joinToString(", ") { it.name }
         val alertText = if (names.isNotBlank()) {
-            "Relay Shield Alert: I just received a suspicious scam/fraud call. Please check on me or call me back! (Guardians: $names)"
+            "Relay Shield Alert: I just received a suspicious scam/fraud call or message. Please check on me or call me back! (Guardians: $names)"
         } else {
-            "Relay Shield Alert: I just received a suspicious scam/fraud call. Please check on me!"
+            "Relay Shield Alert: I just received a suspicious scam/fraud call or message. Please check on me!"
         }
         runCatching {
             val digits = phone?.filter { it.isDigit() }.orEmpty()
@@ -99,9 +104,9 @@ fun FamilyScreen(
         item {
             Column {
                 Text("Family Shield", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    "Add trusted family guardians for 1-tap scam alerts and manage AI Scam Shield rules.",
+                    "Trusted guardians & automated scam protection rules",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -110,7 +115,9 @@ fun FamilyScreen(
         item {
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                border = BorderStroke(1.dp, RelayColors.Border),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -122,29 +129,43 @@ fun FamilyScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = RelayColors.Indigo)
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(RelayColors.IndigoSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = RelayColors.Indigo, modifier = Modifier.size(18.dp))
+                            }
                             Text("Trusted Guardians", style = MaterialTheme.typography.titleMedium)
                         }
-                        OutlinedButton(onClick = { showAddGuardian = true }) {
+                        OutlinedButton(
+                            onClick = { showAddGuardian = true },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, RelayColors.Border),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Add")
+                            Text("Add", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     if (guardians.isEmpty()) {
                         Text(
-                            "No guardians added yet. Add Papa, Mummy, or a trusted family member so you can alert them in 1 tap during a scam call.",
+                            "Add Papa, Mummy, or a trusted family member so you can alert them in 1 tap during a scam call.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             guardians.forEach { g ->
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = RelayColors.Background
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = RelayColors.Background,
+                                    border = BorderStroke(1.dp, RelayColors.Border)
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -153,25 +174,44 @@ fun FamilyScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(36.dp)
+                                                    .clip(CircleShape)
+                                                    .background(RelayColors.Navy),
+                                                contentAlignment = Alignment.Center
                                             ) {
-                                                Text(g.name, style = MaterialTheme.typography.titleSmall)
-                                                Surface(
-                                                    shape = RoundedCornerShape(6.dp),
-                                                    color = RelayColors.Indigo.copy(alpha = 0.12f)
-                                                ) {
-                                                    Text(
-                                                        g.relation,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = RelayColors.Indigo,
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                    )
-                                                }
+                                                Text(
+                                                    g.name.take(1).uppercase(),
+                                                    color = Color.White,
+                                                    style = MaterialTheme.typography.titleSmall
+                                                )
                                             }
-                                            Text(g.phone, style = MaterialTheme.typography.bodySmall)
+                                            Column {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(g.name, style = MaterialTheme.typography.titleSmall)
+                                                    Surface(
+                                                        shape = RoundedCornerShape(6.dp),
+                                                        color = RelayColors.IndigoSoft
+                                                    ) {
+                                                        Text(
+                                                            g.relation,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = RelayColors.Indigo,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Text(g.phone, style = MaterialTheme.typography.bodySmall)
+                                            }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             TextButton(onClick = { sendWhatsAppAlert(g.phone) }) {
@@ -191,10 +231,11 @@ fun FamilyScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     Button(
                         onClick = { sendWhatsAppAlert(guardians.firstOrNull()?.phone) },
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Danger)
                     ) {
                         Icon(Icons.Rounded.WarningAmber, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -215,13 +256,18 @@ fun FamilyScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = RelayColors.MintDark)
+                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = RelayColors.MintDark, modifier = Modifier.size(20.dp))
                     Text("Scam Protection Rules", style = MaterialTheme.typography.titleMedium)
                 }
-                OutlinedButton(onClick = { showAddRule = true }) {
+                OutlinedButton(
+                    onClick = { showAddRule = true },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, RelayColors.Border),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Add Rule")
+                    Text("Add Rule", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -230,7 +276,8 @@ fun FamilyScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                    colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                    border = BorderStroke(1.dp, RelayColors.Border)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                         Text("No protection rules yet", style = MaterialTheme.typography.titleSmall)
@@ -246,7 +293,8 @@ fun FamilyScreen(
             items(instructions, key = { it.id }) { ins ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                    colors = CardDefaults.cardColors(containerColor = RelayColors.Surface),
+                    border = BorderStroke(1.dp, RelayColors.Border)
                 ) {
                     Row(
                         modifier = Modifier
@@ -258,7 +306,7 @@ fun FamilyScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = RelayColors.MintDark.copy(alpha = 0.14f)
+                                color = RelayColors.MintSoft
                             ) {
                                 Text(
                                     ins.category,
@@ -268,11 +316,15 @@ fun FamilyScreen(
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text(ins.text, style = MaterialTheme.typography.bodyMedium)
+                            Text(ins.text, style = MaterialTheme.typography.bodyMedium, color = RelayColors.Ink)
                         }
                         Switch(
                             checked = ins.enabled,
-                            onCheckedChange = { onToggleInstruction(ins, it) }
+                            onCheckedChange = { onToggleInstruction(ins, it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = RelayColors.Mint
+                            )
                         )
                         IconButton(onClick = { onDeleteInstruction(ins.id) }) {
                             Icon(
@@ -326,7 +378,8 @@ fun FamilyScreen(
                             guardianRelation = "Father"
                             showAddGuardian = false
                         }
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Navy)
                 ) { Text("Save") }
             },
             dismissButton = {
@@ -365,7 +418,8 @@ fun FamilyScreen(
                             ruleText = ""
                             showAddRule = false
                         }
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Navy)
                 ) { Text("Add Rule") }
             },
             dismissButton = {
