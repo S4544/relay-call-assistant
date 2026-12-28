@@ -94,7 +94,7 @@ fun RelayApp(
             bottomBar = {
                 if (showBottomBar) {
                     androidx.compose.foundation.layout.Column {
-                        androidx.compose.material3.HorizontalDivider(color = RelayColors.Border, thickness = 1.dp)
+                        androidx.compose.material3.HorizontalDivider(color = RelayColors.Border, thickness = androidx.compose.ui.unit.Dp(1f))
                         NavigationBar(
                             containerColor = RelayColors.Surface,
                             tonalElevation = androidx.compose.ui.unit.Dp(0f)
