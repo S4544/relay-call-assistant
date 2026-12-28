@@ -227,6 +227,20 @@ class RelayRepository @Inject constructor(
         }
     }
 
+    suspend fun setCallSpam(callId: String, spam: Boolean): Result<CallDto> = runCatching {
+        api.updateCall(callId, com.relay.assistant.data.model.UpdateCallRequest(spam = spam)).also { updated ->
+            upsertCallInList(updated)
+            refreshStats()
+        }
+    }
+
+    suspend fun deleteCall(callId: String): Result<Unit> = runCatching {
+        api.deleteCall(callId)
+        _calls.value = _calls.value.filterNot { it.id == callId }
+        if (_liveCall.value?.id == callId) _liveCall.value = null
+        refreshStats()
+    }
+
     suspend fun replyToCall(callId: String, text: String): Result<Unit> = runCatching {
         api.replyToCall(callId, ReplyRequest(text))
     }

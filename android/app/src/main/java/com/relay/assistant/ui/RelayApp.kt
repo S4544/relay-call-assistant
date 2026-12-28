@@ -193,7 +193,9 @@ fun RelayApp(
                         ?: calls.firstOrNull { it.id == callId }
                     CallSummaryScreen(
                         call = displayCall,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onToggleSpam = { id, spam -> vm.setCallSpam(id, spam) },
+                        onDelete = { id -> vm.deleteCall(id) { navController.popBackStack() } }
                     )
                 }
                 composable("live") {

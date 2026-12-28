@@ -210,6 +210,14 @@ export class FirestoreRepository implements Repository {
     return this.getCall(id);
   }
 
+  async deleteCall(id: string): Promise<boolean> {
+    const ref = this.callsCol().doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return false;
+    await ref.delete();
+    return true;
+  }
+
   async addTurn(callId: string, turn: TranscriptTurn): Promise<void> {
     const ref = this.callsCol().doc(callId);
     await this.db.runTransaction(async (tx) => {

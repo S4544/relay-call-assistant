@@ -65,6 +65,7 @@ export interface Repository {
   getCall(id: string): Promise<StoredCall | null>;
   createCall(call: NewCall): Promise<StoredCall>;
   updateCall(id: string, patch: CallPatch): Promise<StoredCall | null>;
+  deleteCall(id: string): Promise<boolean>;
   addTurn(callId: string, turn: TranscriptTurn): Promise<void>;
   getTranscript(callId: string): Promise<TranscriptTurn[]>;
   countCallsSince(userId: string, sinceIso: string, filter?: { spam?: boolean }): Promise<number>;

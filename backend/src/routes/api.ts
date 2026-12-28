@@ -101,6 +101,42 @@ export async function registerApiRoutes(
     return toPublicCall(c, true);
   });
 
+  app.put<{ Params: { id: string } }>("/api/calls/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const existing = await repo.getCall(req.params.id);
+    if (!existing || existing.userId !== userId) return reply.code(404).send({ error: "call not found" });
+    const body = z
+      .object({
+        spam: z.boolean().nullish(),
+        urgent: z.boolean().nullish(),
+        callerLabel: z.string().trim().nullish(),
+      })
+      .parse(req.body ?? {});
+    const updated = await calls.update(req.params.id, {
+      ...(body.spam != null ? { spam: body.spam, intent: body.spam ? "spam" : existing.intent === "spam" ? "unknown" : existing.intent } : {}),
+      ...(body.urgent != null ? { urgent: body.urgent } : {}),
+      ...(body.callerLabel != null ? { callerLabel: body.callerLabel || null } : {}),
+    });
+    if (body.spam != null && existing.fromNumber && existing.fromNumber !== "Unknown") {
+      const prev = await repo.getReputation(existing.fromNumber);
+      await repo.upsertReputation({
+        number: existing.fromNumber,
+        spamScore: body.spam ? Math.max(0.85, prev?.spamScore ?? 0.85) : 0.1,
+        label: body.spam ? "Reported Spam" : prev?.label ?? "Safe Caller",
+        reports: (prev?.reports ?? 0) + (body.spam ? 1 : 0),
+      });
+    }
+    return updated;
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/calls/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const existing = await repo.getCall(req.params.id);
+    if (!existing || existing.userId !== userId) return reply.code(404).send({ error: "call not found" });
+    await repo.deleteCall(req.params.id);
+    return reply.code(204).send();
+  });
+
   app.post<{ Params: { id: string } }>("/api/calls/:id/reply", async (req, reply) => {
     const userId = await resolveUserId(req, env, repo);
     const body = z.object({ text: z.string().min(1) }).parse(req.body);

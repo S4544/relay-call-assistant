@@ -277,6 +277,12 @@ export class PostgresRepository implements Repository {
     return this.getCall(id);
   }
 
+  async deleteCall(id: string): Promise<boolean> {
+    await this.ready;
+    const res = await this.pool.query("DELETE FROM calls WHERE id = $1", [id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async addTurn(callId: string, turn: TranscriptTurn): Promise<void> {
     await this.q("INSERT INTO transcript_turns (call_id, speaker, text, t_ms) VALUES ($1, $2, $3, $4)", [
       callId,

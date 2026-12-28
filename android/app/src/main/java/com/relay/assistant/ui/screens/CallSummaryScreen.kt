@@ -4,7 +4,6 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.CalendarContract
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,12 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Message
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -64,7 +65,9 @@ import com.relay.assistant.ui.theme.RelayColors
 @Composable
 fun CallSummaryScreen(
     call: CallDto?,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onToggleSpam: (String, Boolean) -> Unit = { _, _ -> },
+    onDelete: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var transcriptExpanded by remember { mutableStateOf(true) }
@@ -85,6 +88,13 @@ fun CallSummaryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (call != null) {
+                        IconButton(onClick = { onDelete(call.id) }) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete call", tint = RelayColors.Danger)
+                        }
                     }
                 }
             )
@@ -124,6 +134,27 @@ fun CallSummaryScreen(
                                     style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (call.spam) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = RelayColors.DangerSoft)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = RelayColors.Danger)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Scam / Spam Shield Alert", style = MaterialTheme.typography.titleMedium, color = Color(0xFFB91C1C))
+                                Text("Never share OTP, UPI PIN, or KYC details over phone.", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -197,6 +228,13 @@ fun CallSummaryScreen(
                                 Icon(Icons.Rounded.Message, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Send SMS")
+                            }
+                            OutlinedButton(
+                                onClick = { onToggleSpam(call.id, !call.spam) }
+                            ) {
+                                Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (call.spam) "Mark safe" else "Report spam")
                             }
                         }
                     }

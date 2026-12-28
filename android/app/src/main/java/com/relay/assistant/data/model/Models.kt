@@ -125,6 +125,13 @@ data class AnalyzeCallRequest(
 )
 
 @Serializable
+data class UpdateCallRequest(
+    val spam: Boolean? = null,
+    val urgent: Boolean? = null,
+    val callerLabel: String? = null
+)
+
+@Serializable
 data class ScreeningEventRequest(val fromNumber: String)
 
 @Serializable

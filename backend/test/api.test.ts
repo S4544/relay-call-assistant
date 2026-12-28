@@ -60,10 +60,22 @@ describe("Relay API & WebSocket", () => {
     const analyzed = await app.inject({
       method: "POST",
       url: "/api/analyze-call",
-      payload: { fromNumber: "Unknown", callerLabel: null, transcriptText: "Hi, I have an Amazon delivery at the door." },
+      payload: { fromNumber: "+14155550199", callerLabel: null, transcriptText: "Hi, I have an Amazon delivery at the door." },
     });
     expect(analyzed.statusCode).toBe(201);
     expect(analyzed.json().intent).toBe("delivery");
+    const callId = analyzed.json().id;
+
+    const markedSpam = await app.inject({
+      method: "PUT",
+      url: `/api/calls/${callId}`,
+      payload: { spam: true },
+    });
+    expect(markedSpam.statusCode).toBe(200);
+    expect(markedSpam.json().spam).toBe(true);
+
+    const delCall = await app.inject({ method: "DELETE", url: `/api/calls/${callId}` });
+    expect(delCall.statusCode).toBe(204);
 
     const del = await app.inject({ method: "DELETE", url: `/api/instructions/${id}` });
     expect(del.statusCode).toBe(204);

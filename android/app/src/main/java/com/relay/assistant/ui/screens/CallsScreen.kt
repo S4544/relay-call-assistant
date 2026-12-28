@@ -14,8 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,16 +43,24 @@ fun CallsScreen(
     calls: List<CallDto>,
     onOpenCall: (CallDto) -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
-    val filters = listOf("All", "Urgent", "Spam", "Delivery", "Medical")
+    val filters = listOf("All", "Scam", "Urgent", "Delivery", "Medical")
 
-    val filtered = remember(calls, filter) {
-        when (filter) {
+    val filtered = remember(calls, filter, query) {
+        val byChip = when (filter) {
+            "Scam" -> calls.filter { it.spam }
             "Urgent" -> calls.filter { it.urgent }
-            "Spam" -> calls.filter { it.spam }
             "Delivery" -> calls.filter { it.intent.name == "DELIVERY" }
             "Medical" -> calls.filter { it.intent.name == "MEDICAL" }
             else -> calls
+        }
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) byChip
+        else byChip.filter { c ->
+            (c.callerLabel?.lowercase()?.contains(q) == true) ||
+                c.fromNumber.lowercase().contains(q) ||
+                (c.summary?.lowercase()?.contains(q) == true)
         }
     }
 
@@ -53,6 +71,27 @@ fun CallsScreen(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
             Text("Calls", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search name, number, or summary") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Rounded.Clear, contentDescription = "Clear")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = RelayColors.Surface,
+                    unfocusedContainerColor = RelayColors.Surface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier
@@ -76,11 +115,19 @@ fun CallsScreen(
         ) {
             if (filtered.isEmpty()) {
                 item {
-                    Text(
-                        "No calls match this filter yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                            Text("No calls yet", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Incoming unknown calls and analyzed conversations will appear here automatically.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
                 }
             } else {
                 items(filtered, key = { it.id }) { call ->

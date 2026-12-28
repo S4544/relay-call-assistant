@@ -159,6 +159,29 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setCallSpam(callId: String, spam: Boolean) {
+        viewModelScope.launch {
+            repo.setCallSpam(callId, spam)
+                .onSuccess {
+                    _selectedCall.value = it
+                    _messages.tryEmit(if (spam) "Reported as spam" else "Marked as safe")
+                }
+                .onFailure { _messages.tryEmit("Update failed: ${it.localizedMessage}") }
+        }
+    }
+
+    fun deleteCall(callId: String, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch {
+            repo.deleteCall(callId)
+                .onSuccess {
+                    _selectedCall.value = null
+                    _messages.tryEmit("Call deleted")
+                    onDeleted()
+                }
+                .onFailure { _messages.tryEmit("Delete failed: ${it.localizedMessage}") }
+        }
+    }
+
     fun replyToLiveCall(text: String) {
         val id = liveCall.value?.id ?: return
         if (text.isBlank()) return

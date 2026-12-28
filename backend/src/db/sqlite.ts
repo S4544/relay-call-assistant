@@ -274,6 +274,10 @@ export class SqliteRepository implements Repository {
     return this.getCall(id);
   }
 
+  async deleteCall(id: string): Promise<boolean> {
+    return this.db.prepare("DELETE FROM calls WHERE id = ?").run(id).changes > 0;
+  }
+
   async addTurn(callId: string, t: TranscriptTurn): Promise<void> {
     this.db.prepare("INSERT INTO transcript_turns (call_id, speaker, text, t_ms) VALUES (?, ?, ?, ?)").run(callId, t.speaker, t.text, t.tMs);
   }

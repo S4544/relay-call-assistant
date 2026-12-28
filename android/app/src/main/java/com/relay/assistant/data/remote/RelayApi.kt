@@ -33,6 +33,15 @@ interface RelayApi {
     @GET("api/calls/{id}")
     suspend fun getCall(@Path("id") id: String): CallDto
 
+    @PUT("api/calls/{id}")
+    suspend fun updateCall(
+        @Path("id") id: String,
+        @Body body: com.relay.assistant.data.model.UpdateCallRequest
+    ): CallDto
+
+    @DELETE("api/calls/{id}")
+    suspend fun deleteCall(@Path("id") id: String): Response<Unit>
+
     @POST("api/calls/{id}/reply")
     suspend fun replyToCall(@Path("id") id: String, @Body body: ReplyRequest): Response<Unit>
 

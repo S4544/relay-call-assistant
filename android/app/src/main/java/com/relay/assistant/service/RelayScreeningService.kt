@@ -52,6 +52,7 @@ class RelayScreeningService : CallScreeningService() {
             CallResponse.Builder().build()
         }
         respondToCall(callDetails, response)
+        PhoneStateReceiver.markScreened(number)
 
         scope.launch {
             val rep = repo.reportScreeningEvent(number).getOrNull()
