@@ -35,18 +35,27 @@ class RelayScreeningService : CallScreeningService() {
             return
         }
 
-        // Rejecting the call triggers carrier conditional busy forwarding (**67* / *71)
-        // which sends the caller to our cloud Relay number.
-        val response = CallResponse.Builder()
-            .setDisallowCall(true)
-            .setRejectCall(true)
-            .setSkipCallLog(false)
-            .setSkipNotification(true)
-            .build()
+        val config = runBlocking { repo.config.value }
+        val relayNum = config?.relayNumber?.trim().orEmpty()
+        val hasRealForwarding = relayNum.isNotBlank() && relayNum != "+15555550100"
+
+        // Only reject-to-forward when a real cloud Relay number is configured;
+        // otherwise let the call ring normally while still showing Caller ID & logging to Recent calls.
+        val response = if (hasRealForwarding) {
+            CallResponse.Builder()
+                .setDisallowCall(true)
+                .setRejectCall(true)
+                .setSkipCallLog(false)
+                .setSkipNotification(true)
+                .build()
+        } else {
+            CallResponse.Builder().build()
+        }
         respondToCall(callDetails, response)
 
         scope.launch {
             val rep = repo.reportScreeningEvent(number).getOrNull()
+            repo.refreshAll()
             Notifications.showIncomingScreeningAlert(
                 context = applicationContext,
                 fromNumber = number,

@@ -125,6 +125,55 @@ fun HomeScreen(
         }
 
         item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var roleTick by remember { mutableStateOf(0) }
+            val roleLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+            ) { roleTick++ }
+            val rm = remember(roleTick) { ctx.getSystemService(android.app.role.RoleManager::class.java) }
+            val hasRole = remember(roleTick) { rm?.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING) == true }
+            if (!hasRole) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = RelayColors.IndigoSoft)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Enable Call Screening Role", style = MaterialTheme.typography.titleMedium, color = RelayColors.IndigoDark)
+                        Text(
+                            "Set Relay as your Caller ID & spam app so incoming unknown calls appear in Recent calls.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val launched = runCatching {
+                                        if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING)) {
+                                            roleLauncher.launch(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING))
+                                            true
+                                        } else false
+                                    }.getOrDefault(false)
+                                    if (!launched) {
+                                        runCatching {
+                                            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
+                            ) { Text("Set as Call Screener") }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                                    }
+                                }
+                            ) { Text("Default Apps") }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             val brush = if (isOn) {
                 Brush.linearGradient(listOf(RelayColors.Indigo, Color(0xFF5A4DF0)))
             } else {

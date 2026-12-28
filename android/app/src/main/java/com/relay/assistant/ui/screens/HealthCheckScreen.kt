@@ -113,8 +113,16 @@ fun HealthCheckScreen(
                     ok = hasScreeningRole,
                     actionLabel = if (hasScreeningRole) null else "Grant",
                     onAction = {
-                        roleManager?.let {
-                            roleLauncher.launch(it.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+                        val launched = runCatching {
+                            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
+                                roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+                                true
+                            } else false
+                        }.getOrDefault(false)
+                        if (!launched) {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                            }
                         }
                     }
                 )

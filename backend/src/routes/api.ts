@@ -203,12 +203,38 @@ export async function registerApiRoutes(
   });
 
   app.post("/api/screening-event", async (req) => {
-    const body = z.object({ fromNumber: z.string().min(1) }).parse(req.body);
+    const userId = await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        fromNumber: z.string().min(1),
+        logCall: z.boolean().optional().default(true),
+      })
+      .parse(req.body);
     const rep = await repo.getReputation(body.fromNumber);
     const priorSpam = await repo.countSpamCallsFrom(body.fromNumber);
     const lastLabel = await repo.lastCallerLabel(body.fromNumber);
     const spamScore = Math.min(1, (rep?.spamScore ?? 0) + priorSpam * 0.15);
     const label = rep?.label ?? lastLabel ?? (spamScore >= 0.7 ? "Suspected spam" : "Unknown caller");
+    if (body.logCall) {
+      const isSpam = spamScore >= 0.7;
+      const call = await calls.start({
+        userId,
+        fromNumber: body.fromNumber,
+        callerLabel: label,
+      });
+      await calls.finish(call.id, {
+        summary: {
+          summary: isSpam
+            ? `Incoming suspected spam call (${Math.round(spamScore * 100)}% risk).`
+            : `Incoming call from ${label} (${body.fromNumber}).`,
+          intent: isSpam ? "spam" : "unknown",
+          urgent: false,
+          spam: isSpam,
+          actions: isSpam ? [] : ["call_back"],
+          callerLabel: label,
+        },
+      });
+    }
     return { label, spamScore: Number(spamScore.toFixed(2)) };
   });
 

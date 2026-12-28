@@ -128,7 +128,17 @@ fun OnboardingScreen(
                             Text(if (hasRole) "✓ Call screening role active" else "1. Grant Caller ID & Screening role")
                             Button(
                                 onClick = {
-                                    roleManager?.let { roleLauncher.launch(it.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) }
+                                    val launched = runCatching {
+                                        if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
+                                            roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+                                            true
+                                        } else false
+                                    }.getOrDefault(false)
+                                    if (!launched) {
+                                        runCatching {
+                                            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                                        }
+                                    }
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
                             ) { Text(if (hasRole) "Role granted" else "Set as Call Screener") }
