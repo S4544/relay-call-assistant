@@ -169,21 +169,6 @@ fun SettingsScreen(
                             minLines = 2,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
-                            value = relayNumber,
-                            onValueChange = { relayNumber = it },
-                            label = { Text("Relay cloud number") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = userPhone,
-                            onValueChange = { userPhone = it },
-                            label = { Text("Your phone number (for call takeover)") },
-                            placeholder = { Text("+919876543210") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -191,7 +176,7 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Global spam mute", style = MaterialTheme.typography.bodyLarge)
-                                Text("Auto-decline promotional calls", style = MaterialTheme.typography.bodyMedium)
+                                Text("Auto-flag promotional & scam calls", style = MaterialTheme.typography.bodyMedium)
                             }
                             Switch(
                                 checked = globalSpamMute,
@@ -206,8 +191,6 @@ fun SettingsScreen(
                                         userName = userName.trim(),
                                         assistantName = assistantName.trim(),
                                         greeting = greeting.trim(),
-                                        relayNumber = relayNumber.trim(),
-                                        userPhone = userPhone.trim(),
                                         globalSpamMute = globalSpamMute
                                     )
                                 )

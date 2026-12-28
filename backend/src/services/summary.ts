@@ -106,7 +106,10 @@ async function openAiSummary(input: SummaryInput, apiKey: string, model: string,
 }
 
 const KEYWORDS: [Intent, RegExp][] = [
-  ["spam", /\b(warranty|extended|offer|promotion|free|prize|winner|survey|insurance quote|lower your|loan|crypto|irs|social security)\b/i],
+  [
+    "spam",
+    /\b(warranty|extended|offer|promotion|free|prize|winner|survey|insurance quote|lower your|loan|crypto|irs|social security|kyc|upi|otp|aadhaar|pan card|customs|digital arrest|electricity bill|disconnect|lottery|credit limit)\b/i,
+  ],
   ["delivery", /\b(deliver|delivery|package|parcel|courier|amazon|fedex|ups|usps|dhl|driver|door)\b/i],
   ["medical", /\b(doctor|dr\.|dental|dentist|clinic|hospital|appointment|pharmacy|prescription|medical|nurse)\b/i],
   ["bank", /\b(bank|chase|card|transaction|account|fraud|payment|credit|wells fargo|citi)\b/i],

@@ -150,17 +150,19 @@ fun CallSummaryScreen(
                             Button(
                                 onClick = {
                                     runCatching {
-                                        val i = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${call.fromNumber}"))
-                                        context.startActivity(i)
+                                        val digits = call.fromNumber.filter { it.isDigit() }
+                                        val msg = Uri.encode("Hi, thanks for calling. Following up on: ${call.summary ?: "your call"}")
+                                        val url = if (digits.isNotEmpty()) "https://wa.me/$digits?text=$msg" else "https://wa.me/?text=$msg"
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     }.onFailure {
-                                        android.widget.Toast.makeText(context, "No phone dialer found", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(context, "WhatsApp not available", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
+                                colors = ButtonDefaults.buttonColors(containerColor = RelayColors.MintDark)
                             ) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Message, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Call back")
+                                Text("Reply on WhatsApp")
                             }
                             OutlinedButton(
                                 onClick = {
@@ -194,7 +196,7 @@ fun CallSummaryScreen(
                             ) {
                                 Icon(Icons.Rounded.Message, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Send text")
+                                Text("Send SMS")
                             }
                         }
                     }

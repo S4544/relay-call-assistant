@@ -45,8 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.relay.assistant.data.model.AssistantConfigDto
 import com.relay.assistant.ui.theme.RelayColors
-import com.relay.assistant.util.CarrierForwarding
-import com.relay.assistant.util.CarrierPreset
 
 @Composable
 fun OnboardingScreen(
@@ -73,10 +71,6 @@ fun OnboardingScreen(
         ).all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     }
 
-    var preset by remember { mutableStateOf(CarrierPreset.GSM) }
-    val relayNumber = config?.relayNumber ?: "+15555550100"
-    val codes = remember(preset, relayNumber) { CarrierForwarding.buildCodes(preset, relayNumber) }
-
     var voice by remember(config) { mutableStateOf(config?.voice ?: "alloy") }
     var greeting by remember(config) {
         mutableStateOf(
@@ -98,11 +92,11 @@ fun OnboardingScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Step $step of 4", style = MaterialTheme.typography.labelMedium, color = RelayColors.Indigo)
+            Text("Step $step of 3", style = MaterialTheme.typography.labelMedium, color = RelayColors.Indigo)
             TextButton(onClick = onFinish) { Text("Skip") }
         }
         LinearProgressIndicator(
-            progress = { step / 4f },
+            progress = { step / 3f },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp),
@@ -118,9 +112,9 @@ fun OnboardingScreen(
         ) {
             when (step) {
                 1 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Set Relay to receive & answer calls", style = MaterialTheme.typography.headlineMedium)
+                    Text("Set Relay to screen & log calls", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Relay only screens unknown numbers. Saved contacts ring your phone as usual.",
+                        "Relay identifies unknown callers, flags UPI/KYC scams, and saves summaries in Recent calls.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)) {
@@ -164,42 +158,9 @@ fun OnboardingScreen(
                 }
 
                 2 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Turn on call forwarding", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "When Relay rejects an unknown call, your carrier forwards it to your Relay number ($relayNumber).",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CarrierPreset.entries.forEach { p ->
-                            FilterChip(
-                                selected = preset == p,
-                                onClick = { preset = p },
-                                label = { Text(p.label) }
-                            )
-                        }
-                    }
-                    Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ForwardRow("When busy (screening)", codes.busy) {
-                                CarrierForwarding.dialMmiCode(context, codes.busy)
-                            }
-                            if (preset == CarrierPreset.GSM) {
-                                ForwardRow("When unanswered (20s)", codes.noAnswer) {
-                                    CarrierForwarding.dialMmiCode(context, codes.noAnswer)
-                                }
-                                ForwardRow("When unreachable", codes.unreachable) {
-                                    CarrierForwarding.dialMmiCode(context, codes.unreachable)
-                                }
-                            }
-                            Text("To turn off later, dial ${codes.disableAll}", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-
-                3 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Voice & greeting", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Choose how Relay sounds and make sure your greeting includes a recording notice.",
+                        "Customize how Relay greets callers and summarizes your conversations.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,10 +177,10 @@ fun OnboardingScreen(
                     )
                 }
 
-                4 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Run a test call", style = MaterialTheme.typography.headlineMedium)
+                3 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("You're ready!", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Try a simulated delivery call to see the incoming card, live transcript, and takeover controls.",
+                        "Try a sample call screening or tap Activate assistant to start logging & analyzing your calls.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(
@@ -228,7 +189,7 @@ fun OnboardingScreen(
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(26.dp)
                     ) {
-                        Text("Start demo call")
+                        Text("Try sample call")
                     }
                 }
             }
@@ -246,34 +207,16 @@ fun OnboardingScreen(
             }
             Button(
                 onClick = {
-                    if (step == 3 && config != null) {
+                    if (step == 2 && config != null) {
                         onSaveConfig(config.copy(voice = voice, greeting = greeting))
                     }
-                    if (step < 4) step++ else onFinish()
+                    if (step < 3) step++ else onFinish()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo),
                 modifier = Modifier.weight(1f).height(50.dp)
             ) {
-                Text(if (step < 4) "Continue" else "Activate assistant")
+                Text(if (step < 3) "Continue" else "Activate assistant")
             }
         }
-    }
-}
-
-@Composable
-private fun ForwardRow(title: String, code: String, onDial: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(code, style = MaterialTheme.typography.bodyMedium)
-        }
-        Button(
-            onClick = onDial,
-            colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
-        ) { Text("Dial") }
     }
 }
