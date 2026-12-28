@@ -75,7 +75,7 @@ fun OnboardingScreen(
     var greeting by remember(config) {
         mutableStateOf(
             config?.greeting
-                ?: "Hi, you've reached Alex's AI assistant. This call may be recorded. Who's calling, and what's it about?"
+                ?: "Namaste, Relay Shield is screening this call. Please state your name and purpose."
         )
     }
 
@@ -112,9 +112,9 @@ fun OnboardingScreen(
         ) {
             when (step) {
                 1 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Set Relay to screen & log calls", style = MaterialTheme.typography.headlineMedium)
+                    Text("Activate Relay Shield", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Relay identifies unknown callers, flags UPI/KYC scams, and saves summaries in Recent calls.",
+                        "Block Digital Arrest, fake KYC/OTP & courier scams before anyone in your family gets tricked.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)) {

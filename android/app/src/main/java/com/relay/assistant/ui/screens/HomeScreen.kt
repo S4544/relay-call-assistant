@@ -114,9 +114,9 @@ fun HomeScreen(
                     RelayLogoBadge(size = 42.dp)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Good day, $userName", style = MaterialTheme.typography.headlineMedium)
+                        Text("Namaste, $userName", style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            if (wsConnected) "Protection online • Real-time sync" else "Syncing with server…",
+                            if (wsConnected) "Relay Shield active • Live protection" else "Connecting to Relay Shield…",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -210,13 +210,13 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isOn) "Scam & Call Shield ON" else "Shield Paused",
+                            text = if (isOn) "Family Scam Shield ON" else "Shield Paused",
                             color = Color.White,
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (isOn) "Logging unknown calls & checking spam" else "Incoming call logging is paused",
+                            text = if (isOn) "Blocking Digital Arrest, KYC & OTP scams" else "Unknown call screening is paused",
                             color = Color(0xFFE0E4FF),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -250,7 +250,7 @@ fun HomeScreen(
                             Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = RelayColors.MintDark)
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text("Active call session", style = MaterialTheme.typography.titleMedium, color = RelayColors.MintDark)
+                                Text("Live Call Screening", style = MaterialTheme.typography.titleMedium, color = RelayColors.MintDark)
                                 Text(liveCall.callerLabel ?: liveCall.fromNumber, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -281,10 +281,10 @@ fun HomeScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Voice & Call Analyzer", style = MaterialTheme.typography.titleMedium)
+                    Text("Quick Scam Check", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Speak or paste what a caller said to detect scams, create an AI summary, and draft a WhatsApp reply.",
+                        "Speak or paste a suspicious call or SMS to detect Digital Arrest, KYC/OTP, or fake courier fraud.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(12.dp))
@@ -297,7 +297,7 @@ fun HomeScreen(
                                 runCatching {
                                     val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak or play call audio to summarize…")
+                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak or play suspicious call audio…")
                                     }
                                     speechLauncher.launch(i)
                                 }.onFailure {
@@ -317,8 +317,30 @@ fun HomeScreen(
                         ) {
                             Icon(Icons.Rounded.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Type / Paste", maxLines = 1)
+                            Text("Paste Text", maxLines = 1)
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = RelayColors.DangerSoft)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = RelayColors.Danger)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("India Cyber Crime Helpline: 1930", style = MaterialTheme.typography.titleSmall, color = Color(0xFFB91C1C))
+                        Text(
+                            "Never stay on video calls with fake Police/CBI. Report fraud immediately at 1930 or cybercrime.gov.in.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
@@ -330,7 +352,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Recent calls", style = MaterialTheme.typography.titleMedium)
+                Text("Recent Alerts & Calls", style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = onSeeAllCalls) { Text("See all") }
             }
         }
@@ -342,10 +364,10 @@ fun HomeScreen(
                     colors = CardDefaults.cardColors(containerColor = RelayColors.Surface)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-                        Text("No calls recorded yet", style = MaterialTheme.typography.titleMedium)
+                        Text("No suspicious calls yet", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Real incoming unknown calls and analyzed conversations will appear here.",
+                            "Incoming unknown calls and Quick Scam Checks will appear here automatically.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -361,7 +383,7 @@ fun HomeScreen(
     if (showAnalyze) {
         AlertDialog(
             onDismissRequest = { showAnalyze = false },
-            title = { Text("Analyze & summarize call") },
+            title = { Text("Check Call or SMS for Scam") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -381,7 +403,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = draftText,
                         onValueChange = { draftText = it },
-                        label = { Text("Call conversation or notes") },
+                        label = { Text("What did the caller or SMS say?") },
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -399,7 +421,7 @@ fun HomeScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Indigo)
-                ) { Text("Analyze") }
+                ) { Text("Check Now") }
             },
             dismissButton = {
                 TextButton(onClick = { showAnalyze = false }) { Text("Cancel") }

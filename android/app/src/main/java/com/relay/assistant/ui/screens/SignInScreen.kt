@@ -82,10 +82,10 @@ fun SignInScreen(
     ) {
         RelayLogoBadge(size = 64.dp)
         Spacer(Modifier.height(12.dp))
-        Text("Relay", style = MaterialTheme.typography.headlineMedium, color = RelayColors.Indigo)
+        Text("Relay Shield", style = MaterialTheme.typography.headlineMedium, color = RelayColors.Indigo)
         Spacer(Modifier.height(4.dp))
         Text(
-            "AI call screening, analysis & summaries",
+            "Protect yourself & family from Digital Arrest, KYC & OTP scams",
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(20.dp))
