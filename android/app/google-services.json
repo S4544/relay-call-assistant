@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "158694693260-ojvdesvh2bjk4o3vc3h6ho4o52qeb4lc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.relay.assistant",
+            "certificate_hash": "975c2e077f07cec16e09bf221552f32c316190cd"
+          }
+        },
+        {
           "client_id": "158694693260-e4sfo1fv1dhn3glc189sufmcrekgk032.apps.googleusercontent.com",
           "client_type": 3
         }
