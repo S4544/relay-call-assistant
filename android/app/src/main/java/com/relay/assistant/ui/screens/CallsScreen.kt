@@ -65,21 +65,42 @@ fun CallsScreen(
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Activity Log") }
     var filter by remember { mutableStateOf("All") }
+    var appFilter by remember { mutableStateOf("All Apps") }
     val filters = listOf("All", "Fraud", "Marketing", "Delivery", "Bank", "Medical", "Urgent")
+    val appFilters = remember(calls) {
+        val defaults = listOf("All Apps", "Calls", "Instagram", "Snapchat", "WhatsApp", "Telegram", "SMS", "Gmail")
+        val extras = calls.map { it.fromNumber.trim() }
+            .filter { it.isNotBlank() && it !in defaults && !it.startsWith("+") && it.none { ch -> ch.isDigit() } && it != "Unknown" && it != "Incoming call" }
+            .distinct()
+        defaults + extras
+    }
 
     var showReportDialog by remember { mutableStateOf(false) }
     var reportNumber by remember { mutableStateOf("") }
     var reportLabel by remember { mutableStateOf("Digital Arrest Scam") }
 
-    val filteredCalls = remember(calls, filter, query) {
+    val filteredCalls = remember(calls, filter, appFilter, query) {
+        val byApp = when (appFilter) {
+            "All Apps" -> calls
+            "Calls" -> calls.filter { c ->
+                c.fromNumber.startsWith("+") ||
+                    c.fromNumber.any { it.isDigit() } ||
+                    c.fromNumber.equals("Unknown", ignoreCase = true) ||
+                    c.fromNumber.equals("Incoming call", ignoreCase = true)
+            }
+            else -> calls.filter { c ->
+                c.fromNumber.equals(appFilter, ignoreCase = true) ||
+                    (c.callerLabel?.contains("($appFilter)", ignoreCase = true) == true)
+            }
+        }
         val byChip = when (filter) {
-            "Fraud" -> calls.filter { it.spam || it.intent.name == "SPAM" }
-            "Marketing" -> calls.filter { it.intent.name == "MARKETING" }
-            "Delivery" -> calls.filter { it.intent.name == "DELIVERY" }
-            "Bank" -> calls.filter { it.intent.name == "BANK" }
-            "Medical" -> calls.filter { it.intent.name == "MEDICAL" }
-            "Urgent" -> calls.filter { it.urgent }
-            else -> calls
+            "Fraud" -> byApp.filter { it.spam || it.intent.name == "SPAM" }
+            "Marketing" -> byApp.filter { it.intent.name == "MARKETING" }
+            "Delivery" -> byApp.filter { it.intent.name == "DELIVERY" }
+            "Bank" -> byApp.filter { it.intent.name == "BANK" }
+            "Medical" -> byApp.filter { it.intent.name == "MEDICAL" }
+            "Urgent" -> byApp.filter { it.urgent }
+            else -> byApp
         }
         val q = query.trim().lowercase()
         if (q.isEmpty()) byChip
@@ -111,7 +132,7 @@ fun CallsScreen(
             ) {
                 Column {
                     Text("Scam Feed", style = MaterialTheme.typography.headlineMedium)
-                    Text("Calls, app messages & community alerts", style = MaterialTheme.typography.bodySmall)
+                    Text("Auto-cleaned after 7 days (max 50)", style = MaterialTheme.typography.bodySmall)
                 }
                 Button(
                     onClick = { showReportDialog = true },
@@ -179,6 +200,21 @@ fun CallsScreen(
             )
             if (tab == "Activity Log") {
                 Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    appFilters.forEach { appName ->
+                        FilterChip(
+                            selected = appFilter == appName,
+                            onClick = { appFilter = appName },
+                            label = { Text(appName) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -56,10 +56,7 @@ class RelayNotificationListenerService : NotificationListenerService() {
             if (recentMessages.size > 100) recentMessages.clear()
         }
 
-        val appName = runCatching {
-            val info = packageManager.getApplicationInfo(pkg, 0)
-            packageManager.getApplicationLabel(info).toString()
-        }.getOrDefault(pkg)
+        val appName = resolveAppName(pkg)
 
         val sender = title.ifBlank { appName }
         val classification = MessageClassifier.classify(body, sender)
@@ -88,6 +85,19 @@ class RelayNotificationListenerService : NotificationListenerService() {
                 )
             }
         }
+    }
+
+    private fun resolveAppName(pkg: String): String = when (pkg) {
+        "com.instagram.android" -> "Instagram"
+        "com.snapchat.android" -> "Snapchat"
+        "com.whatsapp", "com.whatsapp.w4b" -> "WhatsApp"
+        "org.telegram.messenger", "org.telegram.messenger.web" -> "Telegram"
+        "com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging" -> "SMS"
+        "com.google.android.gm" -> "Gmail"
+        else -> runCatching {
+            val info = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault(pkg)
     }
 
     companion object {
