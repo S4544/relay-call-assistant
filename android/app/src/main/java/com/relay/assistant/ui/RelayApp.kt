@@ -4,8 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
@@ -34,17 +35,19 @@ import com.relay.assistant.ui.screens.CallSummaryScreen
 import com.relay.assistant.ui.screens.CallsScreen
 import com.relay.assistant.ui.screens.FamilyScreen
 import com.relay.assistant.ui.screens.HealthCheckScreen
-import com.relay.assistant.ui.screens.HomeScreen
 import com.relay.assistant.ui.screens.LiveCallScreen
 import com.relay.assistant.ui.screens.OnboardingScreen
 import com.relay.assistant.ui.screens.SettingsScreen
+import com.relay.assistant.ui.screens.SpendScreen
+import com.relay.assistant.ui.screens.TransactionsScreen
 import com.relay.assistant.ui.theme.RelayColors
 
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
 private val TABS = listOf(
-    BottomTab("home", "Shield", Icons.Rounded.Shield),
-    BottomTab("calls", "Scam Feed", Icons.Rounded.Call),
+    BottomTab("home", "Spend", Icons.Rounded.AccountBalanceWallet),
+    BottomTab("history", "History", Icons.Rounded.ReceiptLong),
+    BottomTab("calls", "Shield", Icons.Rounded.Shield),
     BottomTab("family", "Family", Icons.Rounded.FamilyRestroom),
     BottomTab("settings", "Settings", Icons.Rounded.Settings)
 )
@@ -63,6 +66,8 @@ fun RelayApp(
     val instructions by vm.instructions.collectAsStateWithLifecycle()
     val guardians by vm.guardians.collectAsStateWithLifecycle()
     val scamFeed by vm.scamFeed.collectAsStateWithLifecycle()
+    val transactions by vm.transactions.collectAsStateWithLifecycle()
+    val monthlyBudget by vm.monthlyBudget.collectAsStateWithLifecycle()
     val liveCall by vm.liveCall.collectAsStateWithLifecycle()
     val liveIntentReason by vm.liveIntentReason.collectAsStateWithLifecycle()
     val showIncomingCard by vm.showIncomingCard.collectAsStateWithLifecycle()
@@ -170,26 +175,23 @@ fun RelayApp(
                     )
                 }
                 composable("home") {
-                    HomeScreen(
-                        config = config,
-                        stats = stats,
-                        calls = calls,
-                        liveCall = liveCall,
-                        wsConnected = wsConnected,
-                        onToggleAssistant = { vm.toggleScreenUnknown(it) },
-                        onSimulateCall = { scenario -> vm.simulateCall(scenario) },
-                        onAnalyzeCall = { from, label, text ->
-                            vm.analyzeCall(from, label, text) { callId ->
-                                navController.navigate("summary/$callId")
-                            }
+                    SpendScreen(
+                        userName = config?.userName ?: "User",
+                        transactions = transactions,
+                        monthlyBudget = monthlyBudget,
+                        onAddTransaction = { amt, type, merchant, cat, app, raw ->
+                            vm.addTransaction(amt, type, merchant, cat, app, raw)
                         },
-                        onOpenCall = { call ->
-                            vm.loadCall(call.id)
-                            navController.navigate("summary/${call.id}")
-                        },
-                        onOpenLive = { navController.navigate("live") },
-                        onSeeAllCalls = { navController.navigate("calls") },
+                        onDeleteTransaction = { vm.deleteTransaction(it) },
+                        onUpdateBudget = { vm.updateBudget(it) },
+                        onSeeHistory = { navController.navigate("history") },
                         onRefresh = { vm.refresh() }
+                    )
+                }
+                composable("history") {
+                    TransactionsScreen(
+                        transactions = transactions,
+                        onDeleteTransaction = { vm.deleteTransaction(it) }
                     )
                 }
                 composable("calls") {

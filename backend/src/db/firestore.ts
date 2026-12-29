@@ -357,6 +357,59 @@ export class FirestoreRepository implements Repository {
     await this.reputationCol().doc(encodeURIComponent(rep.number)).set(rep, { merge: true });
   }
 
+  private transactionsCol(userId: string) {
+    return this.userDoc(userId).collection("transactions");
+  }
+
+  async listTransactions(userId: string, limit = 100): Promise<import("../types.js").Transaction[]> {
+    const snap = await this.transactionsCol(userId).orderBy("timestamp", "desc").limit(limit).get();
+    return snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        amount: Number(d.amount ?? 0),
+        type: d.type === "credit" ? "credit" : "debit",
+        merchant: String(d.merchant ?? "Unknown"),
+        category: (d.category as import("../types.js").ExpenseCategory) ?? "Other",
+        sourceApp: String(d.sourceApp ?? "Manual"),
+        rawText: String(d.rawText ?? ""),
+        timestamp: String(d.timestamp ?? new Date().toISOString()),
+      };
+    });
+  }
+
+  async createTransaction(userId: string, tx: import("../types.js").Transaction): Promise<import("../types.js").Transaction> {
+    await this.transactionsCol(userId).doc(tx.id).set({
+      amount: tx.amount,
+      type: tx.type,
+      merchant: tx.merchant,
+      category: tx.category,
+      sourceApp: tx.sourceApp,
+      rawText: tx.rawText,
+      timestamp: tx.timestamp,
+    });
+    return tx;
+  }
+
+  async deleteTransaction(userId: string, id: string): Promise<boolean> {
+    const ref = this.transactionsCol(userId).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return false;
+    await ref.delete();
+    return true;
+  }
+
+  async getMonthlyBudget(userId: string): Promise<number> {
+    const snap = await this.userDoc(userId).get();
+    const val = snap.data()?.monthlyBudget;
+    return typeof val === "number" && val > 0 ? val : 15000;
+  }
+
+  async setMonthlyBudget(userId: string, amount: number): Promise<number> {
+    await this.userDoc(userId).set({ monthlyBudget: amount }, { merge: true });
+    return amount;
+  }
+
   async close(): Promise<void> {
     // Firestore Admin SDK manages its own lifecycle
   }

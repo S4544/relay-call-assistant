@@ -89,3 +89,18 @@ export interface CallSummary {
 export function isIntent(v: unknown): v is Intent {
   return typeof v === "string" && (INTENTS as readonly string[]).includes(v);
 }
+
+export type TransactionType = "debit" | "credit";
+export type ExpenseCategory = "Food" | "Travel" | "Shopping" | "Bills" | "Transfers" | "Other";
+
+export interface Transaction {
+  id: string;
+  amount: number;
+  type: TransactionType;
+  merchant: string;
+  category: ExpenseCategory;
+  sourceApp: string;
+  rawText: string;
+  timestamp: string;
+}
+

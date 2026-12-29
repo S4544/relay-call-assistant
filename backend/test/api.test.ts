@@ -178,5 +178,43 @@ describe("Relay API & WebSocket", () => {
     expect(marketingMsg.statusCode).toBe(201);
     expect(marketingMsg.json().intent).toBe("marketing");
   });
+
+  it("tracks UPI transactions and monthly budget", async () => {
+    built = await buildApp({ dbPath: ":memory:", simDelayScale: 0 });
+    const { app } = built;
+
+    const budgetGet = await app.inject({ method: "GET", url: "/api/budget" });
+    expect(budgetGet.statusCode).toBe(200);
+    expect(budgetGet.json().monthlyBudget).toBe(15000);
+
+    const budgetPut = await app.inject({
+      method: "PUT",
+      url: "/api/budget",
+      payload: { monthlyBudget: 25000 },
+    });
+    expect(budgetPut.statusCode).toBe(200);
+    expect(budgetPut.json().monthlyBudget).toBe(25000);
+
+    const createdTx = await app.inject({
+      method: "POST",
+      url: "/api/transactions",
+      payload: {
+        sourceApp: "GPay",
+        rawText: "Paid Rs. 349.50 to Zomato via UPI",
+      },
+    });
+    expect(createdTx.statusCode).toBe(201);
+    expect(createdTx.json().amount).toBe(349.5);
+    expect(createdTx.json().type).toBe("debit");
+    expect(createdTx.json().category).toBe("Food");
+    const txId = createdTx.json().id;
+
+    const listTx = await app.inject({ method: "GET", url: "/api/transactions" });
+    expect(listTx.statusCode).toBe(200);
+    expect(listTx.json()).toHaveLength(1);
+
+    const delTx = await app.inject({ method: "DELETE", url: `/api/transactions/${txId}` });
+    expect(delTx.statusCode).toBe(204);
+  });
 });
 

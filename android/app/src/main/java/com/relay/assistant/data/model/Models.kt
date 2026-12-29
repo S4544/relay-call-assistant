@@ -173,6 +173,33 @@ data class ReportScamRequest(
     val label: String
 )
 
+@Serializable
+data class TransactionDto(
+    val id: String,
+    val amount: Double,
+    val type: String = "debit",
+    val merchant: String,
+    val category: String = "Other",
+    val sourceApp: String = "Manual",
+    val rawText: String = "",
+    val timestamp: String = ""
+)
+
+@Serializable
+data class CreateTransactionRequest(
+    val amount: Double? = null,
+    val type: String? = null,
+    val merchant: String? = null,
+    val category: String? = null,
+    val sourceApp: String? = null,
+    val rawText: String? = null
+)
+
+@Serializable
+data class BudgetDto(
+    val monthlyBudget: Double = 15000.0
+)
+
 sealed interface WsEvent {
     data class CallStarted(val call: CallDto) : WsEvent
     data class Transcript(val callId: String, val turn: TranscriptTurn) : WsEvent

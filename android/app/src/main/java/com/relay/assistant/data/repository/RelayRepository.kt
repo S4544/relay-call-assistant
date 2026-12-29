@@ -62,6 +62,12 @@ class RelayRepository @Inject constructor(
     private val _scamFeed = MutableStateFlow<List<com.relay.assistant.data.model.ScamReportDto>>(emptyList())
     val scamFeed: StateFlow<List<com.relay.assistant.data.model.ScamReportDto>> = _scamFeed.asStateFlow()
 
+    private val _transactions = MutableStateFlow<List<com.relay.assistant.data.model.TransactionDto>>(emptyList())
+    val transactions: StateFlow<List<com.relay.assistant.data.model.TransactionDto>> = _transactions.asStateFlow()
+
+    private val _monthlyBudget = MutableStateFlow(15000.0)
+    val monthlyBudget: StateFlow<Double> = _monthlyBudget.asStateFlow()
+
     val wsConnected: StateFlow<Boolean> = ws.connected
 
     init {
@@ -175,6 +181,8 @@ class RelayRepository @Inject constructor(
         _instructions.value = api.listInstructions()
         runCatching { _guardians.value = api.listGuardians() }
         runCatching { _scamFeed.value = api.getScamFeed() }
+        runCatching { _transactions.value = api.listTransactions() }
+        runCatching { _monthlyBudget.value = api.getBudget().monthlyBudget }
     }
 
     suspend fun refreshStats(): Result<StatsDto> = runCatching {
@@ -285,6 +293,39 @@ class RelayRepository @Inject constructor(
             val idx = current.indexOfFirst { it.number == report.number }
             if (idx >= 0) current[idx] = report else current.add(0, report)
             _scamFeed.value = current
+        }
+    }
+
+    suspend fun addTransaction(
+        amount: Double? = null,
+        type: String? = null,
+        merchant: String? = null,
+        category: String? = null,
+        sourceApp: String = "Manual",
+        rawText: String = ""
+    ): Result<com.relay.assistant.data.model.TransactionDto> = runCatching {
+        api.createTransaction(
+            com.relay.assistant.data.model.CreateTransactionRequest(
+                amount = amount,
+                type = type,
+                merchant = merchant,
+                category = category,
+                sourceApp = sourceApp,
+                rawText = rawText
+            )
+        ).also { created ->
+            _transactions.value = listOf(created) + _transactions.value
+        }
+    }
+
+    suspend fun deleteTransaction(id: String): Result<Unit> = runCatching {
+        api.deleteTransaction(id)
+        _transactions.value = _transactions.value.filterNot { it.id == id }
+    }
+
+    suspend fun updateBudget(amount: Double): Result<Double> = runCatching {
+        api.updateBudget(com.relay.assistant.data.model.BudgetDto(amount)).monthlyBudget.also {
+            _monthlyBudget.value = it
         }
     }
 }

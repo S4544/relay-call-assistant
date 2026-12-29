@@ -341,6 +341,66 @@ export async function registerApiRoutes(
     return reply.code(204).send();
   });
 
+  app.get("/api/transactions", async (req) => {
+    const userId = await resolveUserId(req, env, repo);
+    return repo.listTransactions(userId, 100);
+  });
+
+  app.post("/api/transactions", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        amount: z.number().positive().optional(),
+        type: z.enum(["debit", "credit"]).optional(),
+        merchant: z.string().trim().optional(),
+        category: z.enum(["Food", "Travel", "Shopping", "Bills", "Transfers", "Other"]).optional(),
+        sourceApp: z.string().trim().optional(),
+        rawText: z.string().trim().optional(),
+      })
+      .parse(req.body);
+
+    const rawText = body.rawText ?? "";
+    const parsed = parseUpiText(rawText);
+    const amount = body.amount ?? parsed.amount;
+    if (!amount || amount <= 0) {
+      return reply.code(400).send({ error: "Could not detect amount. Enter amount manually." });
+    }
+    const merchant = body.merchant?.trim() || parsed.merchant || "UPI Payment";
+    const type = body.type ?? parsed.type;
+    const category = body.category ?? guessExpenseCategory(`${merchant} ${rawText}`);
+    const tx = await repo.createTransaction(userId, {
+      id: randomUUID(),
+      amount,
+      type,
+      merchant,
+      category,
+      sourceApp: body.sourceApp?.trim() || "Manual",
+      rawText,
+      timestamp: new Date().toISOString(),
+    });
+    return reply.code(201).send(tx);
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/transactions/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const ok = await repo.deleteTransaction(userId, req.params.id);
+    if (!ok) return reply.code(404).send({ error: "transaction not found" });
+    return reply.code(204).send();
+  });
+
+  app.get("/api/budget", async (req) => {
+    const userId = await resolveUserId(req, env, repo);
+    const monthlyBudget = await repo.getMonthlyBudget(userId);
+    return { monthlyBudget };
+  });
+
+  app.put("/api/budget", async (req) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z.object({ monthlyBudget: z.number().positive() }).parse(req.body);
+    const monthlyBudget = await repo.setMonthlyBudget(userId, body.monthlyBudget);
+    return { monthlyBudget };
+  });
+
   app.get("/ws", { websocket: true }, async (socket, req) => {
     const q = (req.query as Record<string, unknown>) ?? {};
     let userId = typeof q.userId === "string" && q.userId.trim() ? q.userId.trim() : DEMO_USER_ID;
@@ -357,3 +417,22 @@ export async function registerApiRoutes(
     hub.add(userId, socket);
   });
 }
+
+function parseUpiText(text: string): { amount: number | null; type: "debit" | "credit"; merchant: string } {
+  const amountMatch = text.match(/(?:rs\.?|inr|₹)\s*([0-9,]+(?:\.[0-9]{1,2})?)/i);
+  const amount = amountMatch ? Number(amountMatch[1].replace(/,/g, "")) : null;
+  const isCredit = /\b(credited|received|refund|cashback|deposited)\b/i.test(text) && !/\b(debited|paid|sent|spent)\b/i.test(text);
+  const merchantMatch = text.match(/\b(?:to|at|from|paid to|sent to)\s+([A-Za-z0-9 &._-]{2,32})/i);
+  const merchant = merchantMatch ? merchantMatch[1].trim().replace(/[.,;]+$/, "") : "";
+  return { amount: amount && Number.isFinite(amount) ? amount : null, type: isCredit ? "credit" : "debit", merchant };
+}
+
+function guessExpenseCategory(text: string): "Food" | "Travel" | "Shopping" | "Bills" | "Transfers" | "Other" {
+  if (/\b(swiggy|zomato|cafe|coffee|tea|chai|restaurant|pizza|burger|food|bakery|blinkit|zepto|instamart)\b/i.test(text)) return "Food";
+  if (/\b(uber|ola|rapido|metro|irctc|train|flight|petrol|diesel|fuel|fastag|bus|auto)\b/i.test(text)) return "Travel";
+  if (/\b(amazon|flipkart|myntra|ajio|meesho|nykaa|dmart|reliance|mall|store|shop)\b/i.test(text)) return "Shopping";
+  if (/\b(jio|airtel|vi|bsnl|electricity|bescom|tata power|water|gas|recharge|bill|netflix|spotify|wifi|broadband)\b/i.test(text)) return "Bills";
+  if (/\b(upi|transfer|sent to|received from|paytm|gpay|phonepe)\b/i.test(text)) return "Transfers";
+  return "Other";
+}
+

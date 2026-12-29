@@ -1,0 +1,47 @@
+package com.relay.assistant.util
+
+data class ParsedUpiTransaction(
+    val amount: Double,
+    val type: String, // "debit" or "credit"
+    val merchant: String,
+    val category: String
+)
+
+object UpiParser {
+
+    private val amountRegex = Regex("""(?:rs\.?|inr|₹)\s*([0-9,]+(?:\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE)
+    private val txnCueRegex = Regex(
+        """\b(debited|credited|paid|sent|received|upi|spent|withdrawn|payment of|txn|a/c|account|vpa)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val creditRegex = Regex("""\b(credited|received|refund|cashback|deposited)\b""", RegexOption.IGNORE_CASE)
+    private val debitRegex = Regex("""\b(debited|paid|sent|spent|withdrawn)\b""", RegexOption.IGNORE_CASE)
+    private val merchantRegex = Regex("""\b(?:to|at|from|paid to|sent to)\s+([A-Za-z0-9 &._-]{2,32})""", RegexOption.IGNORE_CASE)
+
+    fun parse(text: String, sender: String = ""): ParsedUpiTransaction? {
+        if (!txnCueRegex.containsMatchIn(text)) return null
+        val match = amountRegex.find(text) ?: return null
+        val amount = match.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
+        if (amount <= 0.0 || amount > 10_000_000.0) return null
+
+        val isCredit = creditRegex.containsMatchIn(text) && !debitRegex.containsMatchIn(text)
+        val type = if (isCredit) "credit" else "debit"
+
+        val merchant = merchantRegex.find(text)?.groupValues?.getOrNull(1)
+            ?.trim()?.trimEnd('.', ',', ';')
+            ?.takeIf { it.isNotBlank() }
+            ?: sender.ifBlank { "UPI Payment" }
+
+        val category = guessCategory("$merchant $text")
+        return ParsedUpiTransaction(amount = amount, type = type, merchant = merchant, category = category)
+    }
+
+    fun guessCategory(text: String): String = when {
+        Regex("""\b(swiggy|zomato|cafe|coffee|tea|chai|restaurant|pizza|burger|food|bakery|blinkit|zepto|instamart)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Food"
+        Regex("""\b(uber|ola|rapido|metro|irctc|train|flight|petrol|diesel|fuel|fastag|bus|auto)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Travel"
+        Regex("""\b(amazon|flipkart|myntra|ajio|meesho|nykaa|dmart|reliance|mall|store|shop)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Shopping"
+        Regex("""\b(jio|airtel|vi|bsnl|electricity|bescom|tata power|water|gas|recharge|bill|netflix|spotify|wifi|broadband)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Bills"
+        Regex("""\b(upi|transfer|sent to|received from|paytm|gpay|phonepe)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Transfers"
+        else -> "Other"
+    }
+}

@@ -34,6 +34,8 @@ class MainViewModel @Inject constructor(
     val showIncomingCard: StateFlow<Boolean> = repo.showIncomingCard
     val guardians: StateFlow<List<com.relay.assistant.data.model.GuardianDto>> = repo.guardians
     val scamFeed: StateFlow<List<com.relay.assistant.data.model.ScamReportDto>> = repo.scamFeed
+    val transactions: StateFlow<List<com.relay.assistant.data.model.TransactionDto>> = repo.transactions
+    val monthlyBudget: StateFlow<Double> = repo.monthlyBudget
     val wsConnected: StateFlow<Boolean> = repo.wsConnected
 
     val serverUrl: StateFlow<String> = prefs.serverUrlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, "")
@@ -263,6 +265,38 @@ class MainViewModel @Inject constructor(
             repo.reportScam(fromNumber.trim(), label.trim())
                 .onSuccess { _messages.tryEmit("Reported ${it.number} to India Scam Feed") }
                 .onFailure { _messages.tryEmit("Report failed: ${it.localizedMessage}") }
+        }
+    }
+
+    fun addTransaction(
+        amount: Double? = null,
+        type: String? = null,
+        merchant: String? = null,
+        category: String? = null,
+        sourceApp: String = "Manual",
+        rawText: String = ""
+    ) {
+        viewModelScope.launch {
+            repo.addTransaction(amount, type, merchant, category, sourceApp, rawText)
+                .onSuccess { _messages.tryEmit("Saved ₹${it.amount.toInt()} • ${it.merchant}") }
+                .onFailure { _messages.tryEmit("Could not save expense: ${it.localizedMessage}") }
+        }
+    }
+
+    fun deleteTransaction(id: String) {
+        viewModelScope.launch {
+            repo.deleteTransaction(id)
+                .onSuccess { _messages.tryEmit("Transaction deleted") }
+                .onFailure { _messages.tryEmit("Delete failed: ${it.localizedMessage}") }
+        }
+    }
+
+    fun updateBudget(amount: Double) {
+        if (amount <= 0) return
+        viewModelScope.launch {
+            repo.updateBudget(amount)
+                .onSuccess { _messages.tryEmit("Monthly budget set to ₹${it.toInt()}") }
+                .onFailure { _messages.tryEmit("Budget update failed: ${it.localizedMessage}") }
         }
     }
 }

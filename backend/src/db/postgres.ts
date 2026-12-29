@@ -397,6 +397,74 @@ export class PostgresRepository implements Repository {
     );
   }
 
+  private async ensureFinanceTables(): Promise<void> {
+    await this.q(`
+      CREATE TABLE IF NOT EXISTS transactions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        amount DOUBLE PRECISION NOT NULL,
+        type TEXT NOT NULL,
+        merchant TEXT NOT NULL,
+        category TEXT NOT NULL,
+        source_app TEXT NOT NULL,
+        raw_text TEXT NOT NULL,
+        timestamp TIMESTAMPTZ NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS budgets (
+        user_id TEXT PRIMARY KEY,
+        monthly_budget DOUBLE PRECISION NOT NULL
+      );
+    `);
+  }
+
+  async listTransactions(userId: string, limit = 100): Promise<import("../types.js").Transaction[]> {
+    await this.ensureFinanceTables();
+    const rows = await this.q<any>(
+      "SELECT id, amount, type, merchant, category, source_app, raw_text, timestamp FROM transactions WHERE user_id = $1 ORDER BY timestamp DESC LIMIT $2",
+      [userId, limit],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      amount: Number(r.amount),
+      type: r.type === "credit" ? "credit" : "debit",
+      merchant: r.merchant,
+      category: r.category,
+      sourceApp: r.source_app,
+      rawText: r.raw_text,
+      timestamp: new Date(r.timestamp).toISOString(),
+    }));
+  }
+
+  async createTransaction(userId: string, tx: import("../types.js").Transaction): Promise<import("../types.js").Transaction> {
+    await this.ensureFinanceTables();
+    await this.q(
+      "INSERT INTO transactions (id, user_id, amount, type, merchant, category, source_app, raw_text, timestamp) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+      [tx.id, userId, tx.amount, tx.type, tx.merchant, tx.category, tx.sourceApp, tx.rawText, tx.timestamp],
+    );
+    return tx;
+  }
+
+  async deleteTransaction(userId: string, id: string): Promise<boolean> {
+    await this.ensureFinanceTables();
+    const res = await this.pool.query("DELETE FROM transactions WHERE user_id = $1 AND id = $2", [userId, id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  async getMonthlyBudget(userId: string): Promise<number> {
+    await this.ensureFinanceTables();
+    const rows = await this.q<any>("SELECT monthly_budget FROM budgets WHERE user_id = $1", [userId]);
+    return rows[0] ? Number(rows[0].monthly_budget) : 15000;
+  }
+
+  async setMonthlyBudget(userId: string, amount: number): Promise<number> {
+    await this.ensureFinanceTables();
+    await this.q(
+      "INSERT INTO budgets (user_id, monthly_budget) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET monthly_budget = EXCLUDED.monthly_budget",
+      [userId, amount],
+    );
+    return amount;
+  }
+
   async close(): Promise<void> {
     await this.pool.end();
   }

@@ -98,4 +98,19 @@ interface RelayApi {
 
     @POST("api/scam-report")
     suspend fun reportScam(@Body body: com.relay.assistant.data.model.ReportScamRequest): com.relay.assistant.data.model.ScamReportDto
+
+    @GET("api/transactions")
+    suspend fun listTransactions(): List<com.relay.assistant.data.model.TransactionDto>
+
+    @POST("api/transactions")
+    suspend fun createTransaction(@Body body: com.relay.assistant.data.model.CreateTransactionRequest): com.relay.assistant.data.model.TransactionDto
+
+    @DELETE("api/transactions/{id}")
+    suspend fun deleteTransaction(@Path("id") id: String): Response<Unit>
+
+    @GET("api/budget")
+    suspend fun getBudget(): com.relay.assistant.data.model.BudgetDto
+
+    @PUT("api/budget")
+    suspend fun updateBudget(@Body body: com.relay.assistant.data.model.BudgetDto): com.relay.assistant.data.model.BudgetDto
 }

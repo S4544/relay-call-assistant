@@ -375,6 +375,73 @@ export class SqliteRepository implements Repository {
       .run(rep.number, rep.spamScore, rep.label, rep.reports);
   }
 
+  private ensureFinanceTables() {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS transactions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        amount REAL NOT NULL,
+        type TEXT NOT NULL,
+        merchant TEXT NOT NULL,
+        category TEXT NOT NULL,
+        source_app TEXT NOT NULL,
+        raw_text TEXT NOT NULL,
+        timestamp TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS budgets (
+        user_id TEXT PRIMARY KEY,
+        monthly_budget REAL NOT NULL
+      );
+    `);
+  }
+
+  async listTransactions(userId: string, limit = 100): Promise<import("../types.js").Transaction[]> {
+    this.ensureFinanceTables();
+    return (
+      this.db
+        .prepare("SELECT * FROM transactions WHERE user_id = ? ORDER BY timestamp DESC LIMIT ?")
+        .all(userId, limit) as Row[]
+    ).map((r) => ({
+      id: r.id,
+      amount: Number(r.amount),
+      type: r.type === "credit" ? "credit" : "debit",
+      merchant: r.merchant,
+      category: r.category,
+      sourceApp: r.source_app,
+      rawText: r.raw_text,
+      timestamp: r.timestamp,
+    }));
+  }
+
+  async createTransaction(userId: string, tx: import("../types.js").Transaction): Promise<import("../types.js").Transaction> {
+    this.ensureFinanceTables();
+    this.db
+      .prepare(
+        "INSERT INTO transactions (id, user_id, amount, type, merchant, category, source_app, raw_text, timestamp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(tx.id, userId, tx.amount, tx.type, tx.merchant, tx.category, tx.sourceApp, tx.rawText, tx.timestamp);
+    return tx;
+  }
+
+  async deleteTransaction(userId: string, id: string): Promise<boolean> {
+    this.ensureFinanceTables();
+    return this.db.prepare("DELETE FROM transactions WHERE user_id = ? AND id = ?").run(userId, id).changes > 0;
+  }
+
+  async getMonthlyBudget(userId: string): Promise<number> {
+    this.ensureFinanceTables();
+    const r = this.db.prepare("SELECT monthly_budget FROM budgets WHERE user_id = ?").get(userId) as Row | undefined;
+    return r ? Number(r.monthly_budget) : 15000;
+  }
+
+  async setMonthlyBudget(userId: string, amount: number): Promise<number> {
+    this.ensureFinanceTables();
+    this.db
+      .prepare("INSERT INTO budgets (user_id, monthly_budget) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET monthly_budget = excluded.monthly_budget")
+      .run(userId, amount);
+    return amount;
+  }
+
   async close(): Promise<void> {
     this.db.close();
   }

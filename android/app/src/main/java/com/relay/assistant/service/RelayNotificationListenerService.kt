@@ -59,6 +59,24 @@ class RelayNotificationListenerService : NotificationListenerService() {
         val appName = resolveAppName(pkg)
 
         val sender = title.ifBlank { appName }
+
+        // 1. Auto-capture UPI / Bank transactions (GPay, PhonePe, Paytm, Bank SMS)
+        val parsedUpi = com.relay.assistant.util.UpiParser.parse(body, sender)
+        if (parsedUpi != null) {
+            scope.launch {
+                runCatching {
+                    repo.addTransaction(
+                        amount = parsedUpi.amount,
+                        type = parsedUpi.type,
+                        merchant = parsedUpi.merchant,
+                        category = parsedUpi.category,
+                        sourceApp = appName,
+                        rawText = body
+                    )
+                }
+            }
+        }
+
         val classification = MessageClassifier.classify(body, sender)
 
         // Priority filter: skip normal personal chats so they don't spam notifications or fill the backend.
@@ -88,6 +106,11 @@ class RelayNotificationListenerService : NotificationListenerService() {
     }
 
     private fun resolveAppName(pkg: String): String = when (pkg) {
+        "com.google.android.apps.nbu.paisa.user" -> "GPay"
+        "com.phonepe.app" -> "PhonePe"
+        "net.one97.paytm" -> "Paytm"
+        "in.org.npci.upiapp" -> "BHIM"
+        "com.dreamplug.androidapp" -> "CRED"
         "com.instagram.android" -> "Instagram"
         "com.snapchat.android" -> "Snapchat"
         "com.whatsapp", "com.whatsapp.w4b" -> "WhatsApp"

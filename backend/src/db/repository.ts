@@ -83,5 +83,12 @@ export interface Repository {
   listReputations(limit?: number): Promise<Reputation[]>;
   upsertReputation(rep: Reputation): Promise<void>;
 
+  // UPI & expense tracker
+  listTransactions(userId: string, limit?: number): Promise<import("../types.js").Transaction[]>;
+  createTransaction(userId: string, tx: import("../types.js").Transaction): Promise<import("../types.js").Transaction>;
+  deleteTransaction(userId: string, id: string): Promise<boolean>;
+  getMonthlyBudget(userId: string): Promise<number>;
+  setMonthlyBudget(userId: string, amount: number): Promise<number>;
+
   close(): Promise<void>;
 }
