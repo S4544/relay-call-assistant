@@ -201,6 +201,44 @@ fun AutoPayScreen(
             }
         }
 
+        // 1-Tap Open UPI Apps to check/manage AutoPay
+        item {
+            val upiApps = listOf(
+                "GPay" to "com.google.android.apps.nbu.paisa.user",
+                "PhonePe" to "com.phonepe.app",
+                "Paytm" to "net.one97.paytm",
+                "CRED" to "com.dreamplug.androidapp",
+                "BHIM" to "in.org.npci.upiapp"
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Open App to Manage AutoPay", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    upiApps.forEach { (label, pkg) ->
+                        OutlinedButton(
+                            onClick = {
+                                val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+                                if (launch != null) {
+                                    context.startActivity(launch)
+                                } else {
+                                    android.widget.Toast.makeText(context, "$label is not installed", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, RelayColors.Border),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text("Open $label", style = MaterialTheme.typography.labelMedium, color = RelayColors.Ink)
+                        }
+                    }
+                }
+            }
+        }
+
         // App filter chips
         item {
             Row(
