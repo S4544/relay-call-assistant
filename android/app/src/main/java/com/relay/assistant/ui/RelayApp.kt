@@ -175,6 +175,7 @@ fun RelayApp(
                     )
                 }
                 composable("home") {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
                     SpendScreen(
                         userName = config?.userName ?: "User",
                         transactions = transactions,
@@ -184,6 +185,7 @@ fun RelayApp(
                         },
                         onDeleteTransaction = { vm.deleteTransaction(it) },
                         onUpdateBudget = { vm.updateBudget(it) },
+                        onSyncBankSms = { vm.syncBankSms(ctx) },
                         onSeeHistory = { navController.navigate("history") },
                         onRefresh = { vm.refresh() }
                     )

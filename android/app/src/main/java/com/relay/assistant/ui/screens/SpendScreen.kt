@@ -85,10 +85,16 @@ fun SpendScreen(
     onAddTransaction: (amount: Double?, type: String?, merchant: String?, category: String?, sourceApp: String, rawText: String) -> Unit,
     onDeleteTransaction: (String) -> Unit,
     onUpdateBudget: (Double) -> Unit,
+    onSyncBankSms: () -> Unit,
     onSeeHistory: () -> Unit,
     onRefresh: () -> Unit
 ) {
     val context = LocalContext.current
+    val smsPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
+        if (perms[android.Manifest.permission.READ_SMS] == true) {
+            onSyncBankSms()
+        }
+    }
     var showAddDialog by remember { mutableStateOf(false) }
     var showPasteDialog by remember { mutableStateOf(false) }
     var showBudgetDialog by remember { mutableStateOf(false) }
@@ -297,29 +303,56 @@ fun SpendScreen(
 
         // Quick Actions
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = { showAddDialog = true },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Navy)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Add Expense")
+                    Button(
+                        onClick = { showAddDialog = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RelayColors.Navy)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add Expense")
+                    }
+                    OutlinedButton(
+                        onClick = { showPasteDialog = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, RelayColors.Border)
+                    ) {
+                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Paste UPI SMS")
+                    }
                 }
                 OutlinedButton(
-                    onClick = { showPasteDialog = true },
-                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        val hasReadSms = androidx.core.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.READ_SMS
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (hasReadSms) {
+                            onSyncBankSms()
+                        } else {
+                            smsPermLauncher.launch(
+                                arrayOf(
+                                    android.Manifest.permission.READ_SMS,
+                                    android.Manifest.permission.RECEIVE_SMS
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, RelayColors.Border)
+                    border = BorderStroke(1.dp, RelayColors.Indigo.copy(alpha = 0.35f))
                 ) {
-                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, tint = RelayColors.Indigo, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Paste UPI SMS")
+                    Text("Sync Past Bank & UPI SMS (Last 7 Days)", color = RelayColors.Indigo)
                 }
             }
         }

@@ -299,4 +299,17 @@ class MainViewModel @Inject constructor(
                 .onFailure { _messages.tryEmit("Budget update failed: ${it.localizedMessage}") }
         }
     }
+
+    fun syncBankSms(context: android.content.Context) {
+        viewModelScope.launch {
+            _busy.value = true
+            repo.syncBankSmsFromInbox(context)
+                .onSuccess { count ->
+                    if (count > 0) _messages.tryEmit("Imported $count UPI/Bank transactions from SMS")
+                    else _messages.tryEmit("No new UPI/Bank SMS found in last 7 days")
+                }
+                .onFailure { _messages.tryEmit("SMS sync failed: ${it.localizedMessage}") }
+            _busy.value = false
+        }
+    }
 }

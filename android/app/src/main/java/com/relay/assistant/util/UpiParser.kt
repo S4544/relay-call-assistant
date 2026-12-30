@@ -15,7 +15,11 @@ object UpiParser {
         RegexOption.IGNORE_CASE
     )
     private val ignoreRegex = Regex(
-        """\b(failed|declined|unsuccessful|cancelled|canceled|requested|requesting|collect request|pending|otp|one time password)\b""",
+        """\b(failed|declined|unsuccessful|cancelled|canceled|requested|requesting|collect request|pending)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val pureOtpRegex = Regex(
+        """\b(otp is|is your otp|your otp|one time password|verification code)\b""",
         RegexOption.IGNORE_CASE
     )
     private val creditRegex = Regex("""\b(credited|received|refund|cashback|deposited)\b""", RegexOption.IGNORE_CASE)
@@ -26,6 +30,8 @@ object UpiParser {
 
     fun parse(text: String, sender: String = "", sourceApp: String = ""): ParsedUpiTransaction? {
         if (ignoreRegex.containsMatchIn(text)) return null
+        val hasDebitOrCredit = debitRegex.containsMatchIn(text) || creditRegex.containsMatchIn(text)
+        if (!hasDebitOrCredit && pureOtpRegex.containsMatchIn(text)) return null
         val isPaymentApp = sourceApp in paymentApps
         if (!isPaymentApp && !txnCueRegex.containsMatchIn(text)) return null
 

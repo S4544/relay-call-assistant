@@ -328,4 +328,45 @@ class RelayRepository @Inject constructor(
             _monthlyBudget.value = it
         }
     }
+
+    suspend fun syncBankSmsFromInbox(context: android.content.Context): Result<Int> = runCatching {
+        val cutoffMs = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+        val existingRaw = _transactions.value.map { it.rawText }.toHashSet()
+        var imported = 0
+        val cursor = context.contentResolver.query(
+            android.provider.Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(
+                android.provider.Telephony.Sms.ADDRESS,
+                android.provider.Telephony.Sms.BODY,
+                android.provider.Telephony.Sms.DATE
+            ),
+            "${android.provider.Telephony.Sms.DATE} >= ?",
+            arrayOf(cutoffMs.toString()),
+            "${android.provider.Telephony.Sms.DATE} DESC"
+        )
+        cursor?.use { c ->
+            val idxAddr = c.getColumnIndex(android.provider.Telephony.Sms.ADDRESS)
+            val idxBody = c.getColumnIndex(android.provider.Telephony.Sms.BODY)
+            var checked = 0
+            while (c.moveToNext() && checked < 100 && imported < 25) {
+                checked++
+                val addr = if (idxAddr >= 0) c.getString(idxAddr).orEmpty() else ""
+                val body = if (idxBody >= 0) c.getString(idxBody).orEmpty() else ""
+                if (body.isBlank() || body in existingRaw) continue
+                val parsed = com.relay.assistant.util.UpiParser.parse(body, addr, "SMS") ?: continue
+                addTransaction(
+                    amount = parsed.amount,
+                    type = parsed.type,
+                    merchant = parsed.merchant,
+                    category = parsed.category,
+                    sourceApp = "SMS",
+                    rawText = body
+                ).onSuccess {
+                    existingRaw.add(body)
+                    imported++
+                }
+            }
+        }
+        imported
+    }
 }
