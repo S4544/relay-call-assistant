@@ -113,4 +113,19 @@ interface RelayApi {
 
     @PUT("api/budget")
     suspend fun updateBudget(@Body body: com.relay.assistant.data.model.BudgetDto): com.relay.assistant.data.model.BudgetDto
+
+    @GET("api/mandates")
+    suspend fun listMandates(): List<com.relay.assistant.data.model.MandateDto>
+
+    @POST("api/mandates")
+    suspend fun createMandate(@Body body: com.relay.assistant.data.model.CreateMandateRequest): com.relay.assistant.data.model.MandateDto
+
+    @PUT("api/mandates/{id}")
+    suspend fun updateMandateStatus(
+        @Path("id") id: String,
+        @Body body: com.relay.assistant.data.model.UpdateMandateRequest
+    ): com.relay.assistant.data.model.MandateDto
+
+    @DELETE("api/mandates/{id}")
+    suspend fun deleteMandate(@Path("id") id: String): Response<Unit>
 }

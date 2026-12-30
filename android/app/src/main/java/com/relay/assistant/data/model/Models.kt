@@ -200,6 +200,34 @@ data class BudgetDto(
     val monthlyBudget: Double = 15000.0
 )
 
+@Serializable
+data class MandateDto(
+    val id: String,
+    val serviceName: String,
+    val amount: Double,
+    val appName: String = "UPI",
+    val cycle: String = "Monthly",
+    val status: String = "Active",
+    val nextDueAt: String = "Monthly",
+    val rawText: String = ""
+)
+
+@Serializable
+data class CreateMandateRequest(
+    val serviceName: String,
+    val amount: Double,
+    val appName: String = "UPI",
+    val cycle: String = "Monthly",
+    val status: String = "Active",
+    val nextDueAt: String = "Monthly",
+    val rawText: String = ""
+)
+
+@Serializable
+data class UpdateMandateRequest(
+    val status: String
+)
+
 sealed interface WsEvent {
     data class CallStarted(val call: CallDto) : WsEvent
     data class Transcript(val callId: String, val turn: TranscriptTurn) : WsEvent

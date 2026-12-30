@@ -51,6 +51,53 @@ object UpiParser {
         return ParsedUpiTransaction(amount = amount, type = type, merchant = merchant, category = category)
     }
 
+    data class ParsedMandate(
+        val serviceName: String,
+        val amount: Double,
+        val appName: String,
+        val cycle: String
+    )
+
+    private val mandateCueRegex = Regex(
+        """\b(autopay|auto-pay|mandate|e-mandate|standing instruction|pre-debit|auto debit|subscription|netflix|spotify|youtube|hotstar|amazon prime|google one|icloud|jio|airtel|vi|broadband|electricity|sip|emi)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun parseMandate(text: String, sender: String = "", sourceApp: String = ""): ParsedMandate? {
+        if (!mandateCueRegex.containsMatchIn(text)) return null
+        if (ignoreRegex.containsMatchIn(text)) return null
+        val match = amountRegex.find(text) ?: return null
+        val amount = match.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
+        if (amount <= 0.0 || amount > 1_000_000.0) return null
+
+        val detectedApp = when {
+            Regex("""\b(google pay|gpay)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "GPay"
+            Regex("""\bphonepe\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "PhonePe"
+            Regex("""\bpaytm\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Paytm"
+            Regex("""\bcred\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "CRED"
+            Regex("""\bbhim\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "BHIM"
+            sourceApp.isNotBlank() && sourceApp != "SMS" -> sourceApp
+            else -> "Bank / UPI"
+        }
+
+        val knownService = listOf(
+            "Netflix", "Spotify", "YouTube", "Hotstar", "Amazon Prime", "Google One",
+            "iCloud", "Jio", "Airtel", "Vi", "Electricity", "Broadband", "SIP", "EMI"
+        ).firstOrNull { text.contains(it, ignoreCase = true) }
+
+        val serviceName = knownService
+            ?: merchantRegex.find(text)?.groupValues?.getOrNull(1)?.trim()?.trimEnd('.', ',', ';')
+            ?: sender.ifBlank { "AutoPay Mandate" }
+
+        val cycle = when {
+            Regex("""\b(year|yearly|annual)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Yearly"
+            Regex("""\b(week|weekly)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Weekly"
+            else -> "Monthly"
+        }
+
+        return ParsedMandate(serviceName = serviceName, amount = amount, appName = detectedApp, cycle = cycle)
+    }
+
     fun guessCategory(text: String): String = when {
         Regex("""\b(swiggy|zomato|cafe|coffee|tea|chai|restaurant|pizza|burger|food|bakery|blinkit|zepto|instamart)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Food"
         Regex("""\b(uber|ola|rapido|metro|irctc|train|flight|petrol|diesel|fuel|fastag|bus|auto)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text) -> "Travel"

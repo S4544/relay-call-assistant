@@ -104,3 +104,15 @@ export interface Transaction {
   timestamp: string;
 }
 
+export interface AutoPayMandate {
+  id: string;
+  serviceName: string;
+  amount: number;
+  appName: string;
+  cycle: "Monthly" | "Yearly" | "Weekly";
+  status: "Active" | "Paused";
+  nextDueAt: string;
+  rawText: string;
+}
+
+

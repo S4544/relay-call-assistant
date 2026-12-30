@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.FamilyRestroom
-import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Icon
@@ -31,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.relay.assistant.ui.components.IncomingCallerOverlay
+import com.relay.assistant.ui.screens.AutoPayScreen
 import com.relay.assistant.ui.screens.CallSummaryScreen
 import com.relay.assistant.ui.screens.CallsScreen
 import com.relay.assistant.ui.screens.FamilyScreen
@@ -46,7 +47,7 @@ private data class BottomTab(val route: String, val label: String, val icon: Ima
 
 private val TABS = listOf(
     BottomTab("home", "Spend", Icons.Rounded.AccountBalanceWallet),
-    BottomTab("history", "History", Icons.Rounded.ReceiptLong),
+    BottomTab("autopay", "AutoPay", Icons.Rounded.Autorenew),
     BottomTab("calls", "Shield", Icons.Rounded.Shield),
     BottomTab("family", "Family", Icons.Rounded.FamilyRestroom),
     BottomTab("settings", "Settings", Icons.Rounded.Settings)
@@ -68,6 +69,7 @@ fun RelayApp(
     val scamFeed by vm.scamFeed.collectAsStateWithLifecycle()
     val transactions by vm.transactions.collectAsStateWithLifecycle()
     val monthlyBudget by vm.monthlyBudget.collectAsStateWithLifecycle()
+    val mandates by vm.mandates.collectAsStateWithLifecycle()
     val liveCall by vm.liveCall.collectAsStateWithLifecycle()
     val liveIntentReason by vm.liveIntentReason.collectAsStateWithLifecycle()
     val showIncomingCard by vm.showIncomingCard.collectAsStateWithLifecycle()
@@ -194,6 +196,16 @@ fun RelayApp(
                     TransactionsScreen(
                         transactions = transactions,
                         onDeleteTransaction = { vm.deleteTransaction(it) }
+                    )
+                }
+                composable("autopay") {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    AutoPayScreen(
+                        mandates = mandates,
+                        onAddMandate = { svc, amt, app, cycle -> vm.addMandate(svc, amt, app, cycle) },
+                        onToggleMandate = { id, active -> vm.toggleMandateStatus(id, active) },
+                        onDeleteMandate = { vm.deleteMandate(it) },
+                        onSyncSms = { vm.syncBankSms(ctx) }
                     )
                 }
                 composable("calls") {

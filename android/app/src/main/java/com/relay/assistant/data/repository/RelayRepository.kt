@@ -68,6 +68,9 @@ class RelayRepository @Inject constructor(
     private val _monthlyBudget = MutableStateFlow(15000.0)
     val monthlyBudget: StateFlow<Double> = _monthlyBudget.asStateFlow()
 
+    private val _mandates = MutableStateFlow<List<com.relay.assistant.data.model.MandateDto>>(emptyList())
+    val mandates: StateFlow<List<com.relay.assistant.data.model.MandateDto>> = _mandates.asStateFlow()
+
     val wsConnected: StateFlow<Boolean> = ws.connected
 
     init {
@@ -183,6 +186,7 @@ class RelayRepository @Inject constructor(
         runCatching { _scamFeed.value = api.getScamFeed() }
         runCatching { _transactions.value = api.listTransactions() }
         runCatching { _monthlyBudget.value = api.getBudget().monthlyBudget }
+        runCatching { _mandates.value = api.listMandates() }
     }
 
     suspend fun refreshStats(): Result<StatsDto> = runCatching {
@@ -330,8 +334,10 @@ class RelayRepository @Inject constructor(
     }
 
     suspend fun syncBankSmsFromInbox(context: android.content.Context): Result<Int> = runCatching {
-        val cutoffMs = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+        val cutoffMs = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L
+        val txCutoffMs = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
         val existingRaw = _transactions.value.map { it.rawText }.toHashSet()
+        val existingMandates = _mandates.value.map { "${it.serviceName.lowercase()}|${it.appName.lowercase()}|${it.amount.toInt()}" }.toHashSet()
         var imported = 0
         val cursor = context.contentResolver.query(
             android.provider.Telephony.Sms.Inbox.CONTENT_URI,
@@ -347,26 +353,83 @@ class RelayRepository @Inject constructor(
         cursor?.use { c ->
             val idxAddr = c.getColumnIndex(android.provider.Telephony.Sms.ADDRESS)
             val idxBody = c.getColumnIndex(android.provider.Telephony.Sms.BODY)
+            val idxDate = c.getColumnIndex(android.provider.Telephony.Sms.DATE)
             var checked = 0
-            while (c.moveToNext() && checked < 100 && imported < 25) {
+            while (c.moveToNext() && checked < 150 && imported < 35) {
                 checked++
                 val addr = if (idxAddr >= 0) c.getString(idxAddr).orEmpty() else ""
                 val body = if (idxBody >= 0) c.getString(idxBody).orEmpty() else ""
-                if (body.isBlank() || body in existingRaw) continue
-                val parsed = com.relay.assistant.util.UpiParser.parse(body, addr, "SMS") ?: continue
-                addTransaction(
-                    amount = parsed.amount,
-                    type = parsed.type,
-                    merchant = parsed.merchant,
-                    category = parsed.category,
-                    sourceApp = "SMS",
-                    rawText = body
-                ).onSuccess {
-                    existingRaw.add(body)
-                    imported++
+                val dateMs = if (idxDate >= 0) c.getLong(idxDate) else 0L
+                if (body.isBlank()) continue
+
+                val parsedMandate = com.relay.assistant.util.UpiParser.parseMandate(body, addr, "SMS")
+                if (parsedMandate != null) {
+                    val mKey = "${parsedMandate.serviceName.lowercase()}|${parsedMandate.appName.lowercase()}|${parsedMandate.amount.toInt()}"
+                    if (mKey !in existingMandates) {
+                        addMandate(
+                            serviceName = parsedMandate.serviceName,
+                            amount = parsedMandate.amount,
+                            appName = parsedMandate.appName,
+                            cycle = parsedMandate.cycle,
+                            rawText = body
+                        ).onSuccess {
+                            existingMandates.add(mKey)
+                            imported++
+                        }
+                    }
+                }
+
+                if (dateMs >= txCutoffMs && body !in existingRaw) {
+                    val parsed = com.relay.assistant.util.UpiParser.parse(body, addr, "SMS") ?: continue
+                    addTransaction(
+                        amount = parsed.amount,
+                        type = parsed.type,
+                        merchant = parsed.merchant,
+                        category = parsed.category,
+                        sourceApp = "SMS",
+                        rawText = body
+                    ).onSuccess {
+                        existingRaw.add(body)
+                        imported++
+                    }
                 }
             }
         }
         imported
+    }
+
+    suspend fun addMandate(
+        serviceName: String,
+        amount: Double,
+        appName: String,
+        cycle: String = "Monthly",
+        nextDueAt: String = cycle,
+        rawText: String = ""
+    ): Result<com.relay.assistant.data.model.MandateDto> = runCatching {
+        api.createMandate(
+            com.relay.assistant.data.model.CreateMandateRequest(
+                serviceName = serviceName,
+                amount = amount,
+                appName = appName,
+                cycle = cycle,
+                status = "Active",
+                nextDueAt = nextDueAt,
+                rawText = rawText
+            )
+        ).also { created ->
+            _mandates.value = listOf(created) + _mandates.value
+        }
+    }
+
+    suspend fun toggleMandateStatus(id: String, active: Boolean): Result<com.relay.assistant.data.model.MandateDto> = runCatching {
+        val status = if (active) "Active" else "Paused"
+        api.updateMandateStatus(id, com.relay.assistant.data.model.UpdateMandateRequest(status)).also { updated ->
+            _mandates.value = _mandates.value.map { if (it.id == updated.id) updated else it }
+        }
+    }
+
+    suspend fun deleteMandate(id: String): Result<Unit> = runCatching {
+        api.deleteMandate(id)
+        _mandates.value = _mandates.value.filterNot { it.id == id }
     }
 }

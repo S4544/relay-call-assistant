@@ -36,6 +36,7 @@ class MainViewModel @Inject constructor(
     val scamFeed: StateFlow<List<com.relay.assistant.data.model.ScamReportDto>> = repo.scamFeed
     val transactions: StateFlow<List<com.relay.assistant.data.model.TransactionDto>> = repo.transactions
     val monthlyBudget: StateFlow<Double> = repo.monthlyBudget
+    val mandates: StateFlow<List<com.relay.assistant.data.model.MandateDto>> = repo.mandates
     val wsConnected: StateFlow<Boolean> = repo.wsConnected
 
     val serverUrl: StateFlow<String> = prefs.serverUrlFlow.stateIn(viewModelScope, SharingStarted.Eagerly, "")
@@ -310,6 +311,30 @@ class MainViewModel @Inject constructor(
                 }
                 .onFailure { _messages.tryEmit("SMS sync failed: ${it.localizedMessage}") }
             _busy.value = false
+        }
+    }
+
+    fun addMandate(serviceName: String, amount: Double, appName: String, cycle: String = "Monthly") {
+        if (serviceName.isBlank() || amount <= 0) return
+        viewModelScope.launch {
+            repo.addMandate(serviceName.trim(), amount, appName.trim().ifBlank { "UPI" }, cycle)
+                .onSuccess { _messages.tryEmit("AutoPay added: ${it.serviceName} (${it.appName})") }
+                .onFailure { _messages.tryEmit("Failed to add AutoPay: ${it.localizedMessage}") }
+        }
+    }
+
+    fun toggleMandateStatus(id: String, active: Boolean) {
+        viewModelScope.launch {
+            repo.toggleMandateStatus(id, active)
+                .onFailure { _messages.tryEmit("Update failed: ${it.localizedMessage}") }
+        }
+    }
+
+    fun deleteMandate(id: String) {
+        viewModelScope.launch {
+            repo.deleteMandate(id)
+                .onSuccess { _messages.tryEmit("AutoPay removed") }
+                .onFailure { _messages.tryEmit("Delete failed: ${it.localizedMessage}") }
         }
     }
 }

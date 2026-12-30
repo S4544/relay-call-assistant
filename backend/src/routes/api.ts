@@ -401,6 +401,43 @@ export async function registerApiRoutes(
     return { monthlyBudget };
   });
 
+  app.get("/api/mandates", async (req) => {
+    const userId = await resolveUserId(req, env, repo);
+    return repo.listMandates(userId);
+  });
+
+  app.post("/api/mandates", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z
+      .object({
+        serviceName: z.string().trim().min(1),
+        amount: z.number().positive(),
+        appName: z.string().trim().default("UPI"),
+        cycle: z.enum(["Monthly", "Yearly", "Weekly"]).default("Monthly"),
+        status: z.enum(["Active", "Paused"]).default("Active"),
+        nextDueAt: z.string().trim().default("Monthly"),
+        rawText: z.string().trim().default(""),
+      })
+      .parse(req.body);
+    const created = await repo.createMandate(userId, { id: randomUUID(), ...body });
+    return reply.code(201).send(created);
+  });
+
+  app.put<{ Params: { id: string } }>("/api/mandates/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const body = z.object({ status: z.enum(["Active", "Paused"]) }).parse(req.body);
+    const updated = await repo.updateMandateStatus(userId, req.params.id, body.status);
+    if (!updated) return reply.code(404).send({ error: "mandate not found" });
+    return updated;
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/mandates/:id", async (req, reply) => {
+    const userId = await resolveUserId(req, env, repo);
+    const ok = await repo.deleteMandate(userId, req.params.id);
+    if (!ok) return reply.code(404).send({ error: "mandate not found" });
+    return reply.code(204).send();
+  });
+
   app.get("/ws", { websocket: true }, async (socket, req) => {
     const q = (req.query as Record<string, unknown>) ?? {};
     let userId = typeof q.userId === "string" && q.userId.trim() ? q.userId.trim() : DEMO_USER_ID;

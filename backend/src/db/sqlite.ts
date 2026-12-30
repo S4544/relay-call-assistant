@@ -442,6 +442,67 @@ export class SqliteRepository implements Repository {
     return amount;
   }
 
+  private ensureMandatesTable() {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS mandates (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        service_name TEXT NOT NULL,
+        amount REAL NOT NULL,
+        app_name TEXT NOT NULL,
+        cycle TEXT NOT NULL,
+        status TEXT NOT NULL,
+        next_due_at TEXT NOT NULL,
+        raw_text TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+  }
+
+  async listMandates(userId: string): Promise<import("../types.js").AutoPayMandate[]> {
+    this.ensureMandatesTable();
+    return (this.db.prepare("SELECT * FROM mandates WHERE user_id = ? ORDER BY created_at DESC").all(userId) as Row[]).map((r) => ({
+      id: r.id,
+      serviceName: r.service_name,
+      amount: Number(r.amount),
+      appName: r.app_name,
+      cycle: r.cycle,
+      status: r.status === "Paused" ? "Paused" : "Active",
+      nextDueAt: r.next_due_at,
+      rawText: r.raw_text,
+    }));
+  }
+
+  async createMandate(userId: string, m: import("../types.js").AutoPayMandate): Promise<import("../types.js").AutoPayMandate> {
+    this.ensureMandatesTable();
+    this.db
+      .prepare("INSERT INTO mandates (id, user_id, service_name, amount, app_name, cycle, status, next_due_at, raw_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(m.id, userId, m.serviceName, m.amount, m.appName, m.cycle, m.status, m.nextDueAt, m.rawText);
+    return m;
+  }
+
+  async updateMandateStatus(userId: string, id: string, status: "Active" | "Paused"): Promise<import("../types.js").AutoPayMandate | null> {
+    this.ensureMandatesTable();
+    const res = this.db.prepare("UPDATE mandates SET status = ? WHERE user_id = ? AND id = ?").run(status, userId, id);
+    if (res.changes === 0) return null;
+    const r = this.db.prepare("SELECT * FROM mandates WHERE user_id = ? AND id = ?").get(userId, id) as Row;
+    return {
+      id: r.id,
+      serviceName: r.service_name,
+      amount: Number(r.amount),
+      appName: r.app_name,
+      cycle: r.cycle,
+      status: r.status === "Paused" ? "Paused" : "Active",
+      nextDueAt: r.next_due_at,
+      rawText: r.raw_text,
+    };
+  }
+
+  async deleteMandate(userId: string, id: string): Promise<boolean> {
+    this.ensureMandatesTable();
+    return this.db.prepare("DELETE FROM mandates WHERE user_id = ? AND id = ?").run(userId, id).changes > 0;
+  }
+
   async close(): Promise<void> {
     this.db.close();
   }

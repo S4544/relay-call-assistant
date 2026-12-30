@@ -90,5 +90,11 @@ export interface Repository {
   getMonthlyBudget(userId: string): Promise<number>;
   setMonthlyBudget(userId: string, amount: number): Promise<number>;
 
+  // AutoPay mandates & recurring bills
+  listMandates(userId: string): Promise<import("../types.js").AutoPayMandate[]>;
+  createMandate(userId: string, m: import("../types.js").AutoPayMandate): Promise<import("../types.js").AutoPayMandate>;
+  updateMandateStatus(userId: string, id: string, status: "Active" | "Paused"): Promise<import("../types.js").AutoPayMandate | null>;
+  deleteMandate(userId: string, id: string): Promise<boolean>;
+
   close(): Promise<void>;
 }

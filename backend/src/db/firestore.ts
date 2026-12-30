@@ -410,6 +410,67 @@ export class FirestoreRepository implements Repository {
     return amount;
   }
 
+  private mandatesCol(userId: string) {
+    return this.userDoc(userId).collection("mandates");
+  }
+
+  async listMandates(userId: string): Promise<import("../types.js").AutoPayMandate[]> {
+    const snap = await this.mandatesCol(userId).orderBy("createdAt", "desc").get();
+    return snap.docs.map((doc) => {
+      const d = doc.data();
+      return {
+        id: doc.id,
+        serviceName: String(d.serviceName ?? "AutoPay"),
+        amount: Number(d.amount ?? 0),
+        appName: String(d.appName ?? "UPI"),
+        cycle: (d.cycle as "Monthly" | "Yearly" | "Weekly") ?? "Monthly",
+        status: d.status === "Paused" ? "Paused" : "Active",
+        nextDueAt: String(d.nextDueAt ?? ""),
+        rawText: String(d.rawText ?? ""),
+      };
+    });
+  }
+
+  async createMandate(userId: string, m: import("../types.js").AutoPayMandate): Promise<import("../types.js").AutoPayMandate> {
+    await this.mandatesCol(userId).doc(m.id).set({
+      serviceName: m.serviceName,
+      amount: m.amount,
+      appName: m.appName,
+      cycle: m.cycle,
+      status: m.status,
+      nextDueAt: m.nextDueAt,
+      rawText: m.rawText,
+      createdAt: new Date().toISOString(),
+    });
+    return m;
+  }
+
+  async updateMandateStatus(userId: string, id: string, status: "Active" | "Paused"): Promise<import("../types.js").AutoPayMandate | null> {
+    const ref = this.mandatesCol(userId).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return null;
+    await ref.set({ status }, { merge: true });
+    const d = (await ref.get()).data()!;
+    return {
+      id,
+      serviceName: String(d.serviceName ?? "AutoPay"),
+      amount: Number(d.amount ?? 0),
+      appName: String(d.appName ?? "UPI"),
+      cycle: (d.cycle as "Monthly" | "Yearly" | "Weekly") ?? "Monthly",
+      status: d.status === "Paused" ? "Paused" : "Active",
+      nextDueAt: String(d.nextDueAt ?? ""),
+      rawText: String(d.rawText ?? ""),
+    };
+  }
+
+  async deleteMandate(userId: string, id: string): Promise<boolean> {
+    const ref = this.mandatesCol(userId).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return false;
+    await ref.delete();
+    return true;
+  }
+
   async close(): Promise<void> {
     // Firestore Admin SDK manages its own lifecycle
   }

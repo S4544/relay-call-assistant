@@ -215,6 +215,28 @@ describe("Relay API & WebSocket", () => {
 
     const delTx = await app.inject({ method: "DELETE", url: `/api/transactions/${txId}` });
     expect(delTx.statusCode).toBe(204);
+
+    // AutoPay mandates
+    const mCreate = await app.inject({
+      method: "POST",
+      url: "/api/mandates",
+      payload: { serviceName: "Netflix", amount: 199, appName: "GPay", cycle: "Monthly" },
+    });
+    expect(mCreate.statusCode).toBe(201);
+    const mandateId = mCreate.json().id;
+    expect(mCreate.json().appName).toBe("GPay");
+    expect(mCreate.json().status).toBe("Active");
+
+    const mPause = await app.inject({
+      method: "PUT",
+      url: `/api/mandates/${mandateId}`,
+      payload: { status: "Paused" },
+    });
+    expect(mPause.statusCode).toBe(200);
+    expect(mPause.json().status).toBe("Paused");
+
+    const mDel = await app.inject({ method: "DELETE", url: `/api/mandates/${mandateId}` });
+    expect(mDel.statusCode).toBe(204);
   });
 });
 

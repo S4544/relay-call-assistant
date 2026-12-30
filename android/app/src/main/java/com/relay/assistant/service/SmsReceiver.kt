@@ -34,11 +34,23 @@ class SmsReceiver : BroadcastReceiver() {
         val body = msgs.joinToString("") { it.messageBody.orEmpty() }.trim()
         if (body.isBlank()) return
 
-        val parsed = UpiParser.parse(body, sender, "SMS") ?: return
+        val parsedMandate = UpiParser.parseMandate(body, sender, "SMS")
+        val parsed = UpiParser.parse(body, sender, "SMS")
+        if (parsedMandate == null && parsed == null) return
 
         val pending = goAsync()
         scope.launch {
             try {
+                if (parsedMandate != null) {
+                    repo.addMandate(
+                        serviceName = parsedMandate.serviceName,
+                        amount = parsedMandate.amount,
+                        appName = parsedMandate.appName,
+                        cycle = parsedMandate.cycle,
+                        rawText = body
+                    )
+                }
+                if (parsed == null) return@launch
                 repo.addTransaction(
                     amount = parsed.amount,
                     type = parsed.type,

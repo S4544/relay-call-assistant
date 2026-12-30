@@ -65,6 +65,20 @@ class RelayNotificationListenerService : NotificationListenerService() {
 
         val sender = title.ifBlank { appName }
 
+        // 0. Auto-detect UPI AutoPay / Subscription Mandates
+        val parsedMandate = com.relay.assistant.util.UpiParser.parseMandate(fullText, sender, appName)
+        if (parsedMandate != null) {
+            scope.launch {
+                repo.addMandate(
+                    serviceName = parsedMandate.serviceName,
+                    amount = parsedMandate.amount,
+                    appName = parsedMandate.appName,
+                    cycle = parsedMandate.cycle,
+                    rawText = fullText
+                )
+            }
+        }
+
         // 1. Auto-capture UPI / Bank transactions (GPay, PhonePe, Paytm, Bank SMS) using title + body
         val parsedUpi = com.relay.assistant.util.UpiParser.parse(fullText, sender, appName)
         if (parsedUpi != null) {
