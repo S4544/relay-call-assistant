@@ -39,10 +39,15 @@ class RelayNotificationListenerService : NotificationListenerService() {
 
         val extras = notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
+        val smallText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val linesText = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.joinToString(" ") { it?.toString()?.trim().orEmpty() }
+            .orEmpty()
+        val body = bigText.ifBlank { smallText }.ifBlank { linesText }
+        val fullText = listOf(title, body, linesText).filter { it.isNotBlank() }.distinct().joinToString(" • ")
 
-        if (body.isBlank() || body.length < 3) return
+        if (fullText.length < 3) return
 
         val screenEnabled = runCatching { runBlocking { prefs.isScreenUnknownEnabled() } }.getOrDefault(true)
         if (!screenEnabled) return
@@ -60,8 +65,8 @@ class RelayNotificationListenerService : NotificationListenerService() {
 
         val sender = title.ifBlank { appName }
 
-        // 1. Auto-capture UPI / Bank transactions (GPay, PhonePe, Paytm, Bank SMS)
-        val parsedUpi = com.relay.assistant.util.UpiParser.parse(body, sender)
+        // 1. Auto-capture UPI / Bank transactions (GPay, PhonePe, Paytm, Bank SMS) using title + body
+        val parsedUpi = com.relay.assistant.util.UpiParser.parse(fullText, sender, appName)
         if (parsedUpi != null) {
             scope.launch {
                 runCatching {
@@ -71,13 +76,25 @@ class RelayNotificationListenerService : NotificationListenerService() {
                         merchant = parsedUpi.merchant,
                         category = parsedUpi.category,
                         sourceApp = appName,
-                        rawText = body
+                        rawText = fullText
+                    )
+                }.onSuccess { tx ->
+                    val sign = if (tx.type == "credit") "+" else "-"
+                    Notifications.showMessageClassificationAlert(
+                        context = applicationContext,
+                        appName = appName,
+                        sender = tx.merchant,
+                        categoryLabel = "Expense Tracked (${sign}₹${tx.amount.toInt()})",
+                        preview = "${tx.category} • Logged to Spend",
+                        isFraud = false
                     )
                 }
             }
         }
 
-        val classification = MessageClassifier.classify(body, sender)
+        if (parsedUpi != null) return
+
+        val classification = MessageClassifier.classify(fullText, sender)
 
         // Priority filter: skip normal personal chats so they don't spam notifications or fill the backend.
         // Only Fraud, Marketing, Delivery, Bank, and Medical alerts are surfaced and logged.
@@ -89,7 +106,7 @@ class RelayNotificationListenerService : NotificationListenerService() {
             appName = appName,
             sender = sender,
             categoryLabel = classification.label,
-            preview = body,
+            preview = fullText,
             isFraud = classification.isFraud
         )
 
@@ -99,7 +116,7 @@ class RelayNotificationListenerService : NotificationListenerService() {
                 repo.analyzeCall(
                     fromNumber = appName,
                     callerLabel = "$sender ($appName)",
-                    transcriptText = "[$appName] $sender: $body"
+                    transcriptText = "[$appName] $sender: $fullText"
                 )
             }
         }

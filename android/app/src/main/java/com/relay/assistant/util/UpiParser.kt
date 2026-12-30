@@ -11,15 +11,24 @@ object UpiParser {
 
     private val amountRegex = Regex("""(?:rs\.?|inr|₹)\s*([0-9,]+(?:\.[0-9]{1,2})?)""", RegexOption.IGNORE_CASE)
     private val txnCueRegex = Regex(
-        """\b(debited|credited|paid|sent|received|upi|spent|withdrawn|payment of|txn|a/c|account|vpa)\b""",
+        """\b(debited|credited|paid|sent|received|upi|spent|withdrawn|payment|transfer|txn|a/c|account|vpa|bank|gpay|phonepe|paytm|bhim)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val ignoreRegex = Regex(
+        """\b(failed|declined|unsuccessful|cancelled|canceled|requested|requesting|collect request|pending|otp|one time password)\b""",
         RegexOption.IGNORE_CASE
     )
     private val creditRegex = Regex("""\b(credited|received|refund|cashback|deposited)\b""", RegexOption.IGNORE_CASE)
-    private val debitRegex = Regex("""\b(debited|paid|sent|spent|withdrawn)\b""", RegexOption.IGNORE_CASE)
-    private val merchantRegex = Regex("""\b(?:to|at|from|paid to|sent to)\s+([A-Za-z0-9 &._-]{2,32})""", RegexOption.IGNORE_CASE)
+    private val debitRegex = Regex("""\b(debited|paid|sent|spent|withdrawn|payment to)\b""", RegexOption.IGNORE_CASE)
+    private val merchantRegex = Regex("""\b(?:to|at|from|paid to|sent to|for)\s+([A-Za-z0-9 &._-]{2,32})""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String, sender: String = ""): ParsedUpiTransaction? {
-        if (!txnCueRegex.containsMatchIn(text)) return null
+    private val paymentApps = setOf("GPay", "PhonePe", "Paytm", "BHIM", "CRED")
+
+    fun parse(text: String, sender: String = "", sourceApp: String = ""): ParsedUpiTransaction? {
+        if (ignoreRegex.containsMatchIn(text)) return null
+        val isPaymentApp = sourceApp in paymentApps
+        if (!isPaymentApp && !txnCueRegex.containsMatchIn(text)) return null
+
         val match = amountRegex.find(text) ?: return null
         val amount = match.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
         if (amount <= 0.0 || amount > 10_000_000.0) return null
@@ -29,8 +38,8 @@ object UpiParser {
 
         val merchant = merchantRegex.find(text)?.groupValues?.getOrNull(1)
             ?.trim()?.trimEnd('.', ',', ';')
-            ?.takeIf { it.isNotBlank() }
-            ?: sender.ifBlank { "UPI Payment" }
+            ?.takeIf { it.isNotBlank() && !it.equals("UPI", ignoreCase = true) && !it.equals("bank", ignoreCase = true) }
+            ?: sender.ifBlank { if (isPaymentApp) sourceApp else "UPI Payment" }
 
         val category = guessCategory("$merchant $text")
         return ParsedUpiTransaction(amount = amount, type = type, merchant = merchant, category = category)

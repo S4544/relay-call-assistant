@@ -272,6 +272,26 @@ fun SpendScreen(
                         ) { Text("Enable") }
                     }
                 }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = RelayColors.MintSoft,
+                    border = BorderStroke(1.dp, RelayColors.Mint.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = RelayColors.MintDark, modifier = Modifier.size(16.dp))
+                        Text(
+                            "Auto-Capture ON • Listening to GPay, PhonePe, Paytm & Bank SMS",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RelayColors.MintDark
+                        )
+                    }
+                }
             }
         }
 
