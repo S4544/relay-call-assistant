@@ -69,16 +69,14 @@ class RelayNotificationListenerService : NotificationListenerService() {
         val parsedUpi = com.relay.assistant.util.UpiParser.parse(fullText, sender, appName)
         if (parsedUpi != null) {
             scope.launch {
-                runCatching {
-                    repo.addTransaction(
-                        amount = parsedUpi.amount,
-                        type = parsedUpi.type,
-                        merchant = parsedUpi.merchant,
-                        category = parsedUpi.category,
-                        sourceApp = appName,
-                        rawText = fullText
-                    )
-                }.onSuccess { tx ->
+                repo.addTransaction(
+                    amount = parsedUpi.amount,
+                    type = parsedUpi.type,
+                    merchant = parsedUpi.merchant,
+                    category = parsedUpi.category,
+                    sourceApp = appName,
+                    rawText = fullText
+                ).onSuccess { tx ->
                     val sign = if (tx.type == "credit") "+" else "-"
                     Notifications.showMessageClassificationAlert(
                         context = applicationContext,
